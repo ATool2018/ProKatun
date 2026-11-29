@@ -432,28 +432,35 @@
         <p>Настоящие впечатления тех, кто уже прокатился на Alligator. Покатались? Оставьте свой отзыв — опубликуем после проверки.</p>
       </div>
 
-      <div class="reviews-feed" id="reviewsFeed">
-        <article class="review-card reveal">
-          <div class="review-head">
-            <span class="review-name">Аркадий</span>
-            <span class="review-route">Стандарт — 60 минут</span>
-          </div>
-          <p class="review-text">Было очень здорово!</p>
-        </article>
-        <article class="review-card reveal">
-          <div class="review-head">
-            <span class="review-name">Анатолий Александрович</span>
-            <span class="review-route">Прайм — 90 минут</span>
-          </div>
-          <p class="review-text">Очень понравилось!</p>
-        </article>
-        <article class="review-card reveal">
-          <div class="review-head">
-            <span class="review-name">Афанасий</span>
-            <span class="review-route">Рыбалка</span>
-          </div>
-          <p class="review-text">Рыбалка была шикарная!!!</p>
-        </article>
+      <div class="reviews-carousel reveal" id="reviewsCarousel">
+        <div class="reviews-track" id="reviewsTrack">
+          <article class="review-card">
+            <div class="review-head">
+              <span class="review-name">Аркадий</span>
+              <span class="review-route">Стандарт — 60 минут</span>
+            </div>
+            <p class="review-text">Было очень здорово!</p>
+          </article>
+          <article class="review-card">
+            <div class="review-head">
+              <span class="review-name">Анатолий Александрович</span>
+              <span class="review-route">Прайм — 90 минут</span>
+            </div>
+            <p class="review-text">Очень понравилось!</p>
+          </article>
+          <article class="review-card">
+            <div class="review-head">
+              <span class="review-name">Афанасий</span>
+              <span class="review-route">Рыбалка</span>
+            </div>
+            <p class="review-text">Рыбалка была шикарная!!!</p>
+          </article>
+        </div>
+
+        <button class="carousel-btn carousel-prev" id="reviewsPrev" type="button" aria-label="Предыдущий отзыв">←</button>
+        <button class="carousel-btn carousel-next" id="reviewsNext" type="button" aria-label="Следующий отзыв">→</button>
+
+        <div class="carousel-dots" id="reviewsDots" role="tablist" aria-label="Выбор отзыва"></div>
       </div>
 
       <div class="review-form-wrap reveal">

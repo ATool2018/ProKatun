@@ -463,4 +463,80 @@
         });
     });
   })();
+
+  // Карусель отзывов: автопрокрутка, стрелки, точки, пауза при наведении.
+  (function () {
+    var track = document.getElementById("reviewsTrack");
+    var prevBtn = document.getElementById("reviewsPrev");
+    var nextBtn = document.getElementById("reviewsNext");
+    var dotsWrap = document.getElementById("reviewsDots");
+    if (!track || track.children.length === 0) return;
+
+    var slides = Array.prototype.slice.call(track.children);
+    var index = 0;
+    var timer = null;
+    var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var INTERVAL = 5000;
+    var paused = false;
+
+    function show(i) {
+      index = (i + slides.length) % slides.length;
+      slides.forEach(function (slide, n) {
+        slide.style.display = n === index ? "block" : "none";
+      });
+      if (dotsWrap) {
+        var dots = dotsWrap.querySelectorAll("button");
+        dots.forEach(function (d, n) {
+          d.classList.toggle("active", n === index);
+          d.setAttribute("aria-selected", n === index ? "true" : "false");
+        });
+      }
+    }
+
+    function buildDots() {
+      if (!dotsWrap) return;
+      dotsWrap.innerHTML = "";
+      slides.forEach(function (_, n) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.setAttribute("role", "tab");
+        btn.setAttribute("aria-label", "Отзыв " + (n + 1));
+        btn.setAttribute("aria-selected", n === 0 ? "true" : "false");
+        btn.addEventListener("click", function () {
+          show(n);
+          start();
+        });
+        dotsWrap.appendChild(btn);
+      });
+      show(0);
+    }
+
+    function next() { show(index + 1); }
+    function prev() { show(index - 1); }
+
+    function start() {
+      if (reduceMotion || slides.length < 2) return;
+      stop();
+      timer = setInterval(function () {
+        if (!paused) next();
+      }, INTERVAL);
+    }
+    function stop() {
+      if (timer) { clearInterval(timer); timer = null; }
+    }
+
+    if (prevBtn) prevBtn.addEventListener("click", function () { prev(); start(); });
+    if (nextBtn) nextBtn.addEventListener("click", function () { next(); start(); });
+
+    var wrap = track.parentElement;
+    if (wrap && !reduceMotion) {
+      wrap.addEventListener("mouseenter", function () { paused = true; });
+      wrap.addEventListener("mouseleave", function () { paused = false; });
+      wrap.addEventListener("focusin", function () { paused = true; });
+      wrap.addEventListener("focusout", function () { paused = false; });
+    }
+
+    buildDots();
+    start();
+  })();
 })();

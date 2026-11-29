@@ -531,28 +531,75 @@
   .map-note { margin-top: 0.7rem; color: var(--muted); font-size: 0.88rem; text-align: center; }
 
   /* ── Reviews ────────────────────────────── */
-  .reviews-feed {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 1.2rem;
-    margin-bottom: 2.4rem;
+  .reviews-carousel {
+    position: relative;
+    max-width: 720px;
+    margin: 0 auto 2.4rem;
   }
-  .review-card {
+  .reviews-track {
+    display: flex;
+    overflow: hidden;
+    border-radius: var(--radius);
+  }
+  .reviews-track .review-card {
+    flex: 0 0 100%;
+    box-sizing: border-box;
     background: var(--bg-card);
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    padding: 1.3rem 1.4rem;
+    padding: 1.6rem 1.6rem 1.7rem;
+    text-align: center;
+    transition: opacity 0.45s ease, transform 0.45s ease;
   }
-  .review-card .review-head {
+  .reviews-track .review-card .review-head {
+    justify-content: center;
+  }
+  .review-card .review-name { font-weight: 700; font-size: 1.05rem; }
+  .review-card .review-route { color: var(--accent); font-size: 0.85rem; display: block; }
+  .review-card .review-text { color: var(--muted); font-size: 1.02rem; max-width: 34rem; margin: 0.6rem auto 0; }
+
+  .carousel-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 5;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--bg-card);
+    color: var(--accent);
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+  .carousel-btn:hover { background: var(--bg-soft); border-color: var(--accent); }
+  .carousel-prev { left: -8px; }
+  .carousel-next { right: -8px; }
+  @media (max-width: 560px) {
+    .carousel-prev { left: 0; }
+    .carousel-next { right: 0; }
+  }
+
+  .carousel-dots {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.8rem;
-    margin-bottom: 0.5rem;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
   }
-  .review-card .review-name { font-weight: 700; }
-  .review-card .review-route { color: var(--accent); font-size: 0.85rem; }
-  .review-card .review-text { color: var(--muted); font-size: 0.96rem; }
+  .carousel-dots button {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: none;
+    background: var(--line);
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.2s ease, transform 0.2s ease;
+  }
+  .carousel-dots button.active { background: var(--accent); transform: scale(1.25); }
+
   .review-empty {
     grid-column: 1 / -1;
     text-align: center;
