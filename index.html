@@ -428,30 +428,49 @@
       <div class="section-head center reveal">
         <span class="kicker">Отзывы</span>
         <h2 id="reviews-title">Что говорят гости</h2>
-        <p>Сюда добавим настоящие отзывы после первых прогулок сезона: фото, впечатления и советы от тех, кто уже прокатился на Alligator.</p>
+        <p>Настоящие впечатления тех, кто уже прокатился на Alligator. Покатались? Оставьте свой отзыв — опубликуем после проверки.</p>
       </div>
-      <div class="about-grid">
-        <article class="about-card reveal">
-          <div class="icon">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7a8.5 8.5 0 1 1 16.1-3.8Z"/></svg>
+
+      <div class="reviews-feed" id="reviewsFeed">
+        <div class="review-empty reveal">
+          <b>Отзывов пока нет</b>
+          Станьте первым, кто поделится впечатлениями о прогулке.
+        </div>
+      </div>
+
+      <div class="review-form-wrap reveal">
+        <h3>Оставить отзыв</h3>
+        <form class="review-form" id="reviewForm" novalidate>
+          <div class="field-row">
+            <div class="field">
+              <label for="r-name">Ваше имя</label>
+              <input id="r-name" name="name" type="text" autocomplete="name" placeholder="Как вас зовут" required>
+              <div class="error-msg">Представьтесь, пожалуйста.</div>
+            </div>
+            <div class="field">
+              <label for="r-route">Формат прогулки</label>
+              <select id="r-route" name="route">
+                <option value="">Не выбрано</option>
+                <option value="Экспресс — 30 минут">Экспресс — 30 минут</option>
+                <option value="Стандарт — 60 минут">Стандарт — 60 минут</option>
+                <option value="Прайм — 90 минут">Прайм — 90 минут</option>
+                <option value="Рыбалка">Рыбалка</option>
+              </select>
+            </div>
           </div>
-          <h3>Ваш отзыв может быть здесь</h3>
-          <p>Покатались? Напишите нам — опубликуем ваш отзыв с фотографиями на этой странице.</p>
-        </article>
-        <article class="about-card reveal">
-          <div class="icon">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.3a2 2 0 0 0 2-1.7l1.4-9a2 2 0 0 0-2-2.3H14Z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+          <div class="field">
+            <label for="r-text">Отзыв</label>
+            <textarea id="r-text" name="message" placeholder="Расскажите, как прошла прогулка: что понравилось, что запомнилось…" required rows="4"></textarea>
+            <div class="error-msg">Напишите пару слов о прогулке.</div>
           </div>
-          <h3>Нам важно ваше мнение</h3>
-          <p>Если что-то понравилось или можно улучшить — поделитесь: это помогает делать прогулки лучше.</p>
-        </article>
-        <article class="about-card reveal">
-          <div class="icon">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2 3 13h7v9l9-13h-7l-1-7Z"/></svg>
+          <input type="hidden" name="access_key" value="0e521ec0-e231-477b-b11c-6382da8088a9">
+          <input type="checkbox" name="botcheck" class="botcheck" id="r-botcheck" tabindex="-1" autocomplete="off" aria-label="Не заполняйте это поле">
+          <div class="submit-row">
+            <button class="btn" type="submit">Отправить отзыв</button>
           </div>
-          <h3>Скоро здесь</h3>
-          <p>Заполняем страницу по мере появления настоящих отзывов гостей — без выдуманных историй.</p>
-        </article>
+          <div class="form-status" id="reviewStatus" role="status" aria-live="polite"></div>
+        </form>
+        <p class="review-form-note">Отзывы публикуются после модерации. Нажимая кнопку, вы соглашаетесь на обработку персональных данных.</p>
       </div>
     </div>
   </section>

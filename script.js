@@ -386,4 +386,81 @@
       // отправка на Web3Forms при этом всё равно работает.
     }
   }
+
+  // Форма «Оставить отзыв»: отправка на Web3Forms (письмо владельцу),
+  // публикация — после модерации вручную.
+  (function () {
+    var reviewForm = document.getElementById("reviewForm");
+    var reviewStatus = document.getElementById("reviewStatus");
+    if (!reviewForm || !reviewStatus) return;
+
+    function setFieldState(input, invalid) {
+      var field = input.closest(".field");
+      if (!field) return;
+      field.classList.toggle("invalid", invalid);
+    }
+    function clearError(input) {
+      input.addEventListener("input", function () { setFieldState(input, false); });
+    }
+    clearError(reviewForm.elements.name);
+    clearError(reviewForm.elements.message);
+
+    reviewForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      reviewStatus.className = "form-status";
+      reviewStatus.innerHTML = "";
+
+      var valid = true;
+      var nameEl = reviewForm.elements.name;
+      var msgEl = reviewForm.elements.message;
+      if (!nameEl.value.trim()) { setFieldState(nameEl, true); valid = false; }
+      if (!msgEl.value.trim()) { setFieldState(msgEl, true); valid = false; }
+      if (!valid) return;
+
+      var botcheck = reviewForm.elements.botcheck;
+      var payload = {
+        access_key: "0e521ec0-e231-477b-b11c-6382da8088a9",
+        subject: "Отзыв с сайта: " + nameEl.value.trim(),
+        "Тип": "Отзыв",
+        "Имя": nameEl.value.trim(),
+        "Формат прогулки": reviewForm.elements.route && reviewForm.elements.route.value
+          ? reviewForm.elements.route.options[reviewForm.elements.route.selectedIndex].text
+          : "-",
+        "Сообщение": msgEl.value.trim()
+      };
+      if (botcheck && botcheck.checked) payload.botcheck = botcheck.checked;
+
+      var submitBtn = reviewForm.querySelector("button[type=submit]");
+      submitBtn.disabled = true;
+      var originalText = submitBtn.textContent;
+      submitBtn.textContent = "Отправляем…";
+
+      fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify(payload)
+      })
+        .then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (data) {
+            if (!res.ok || !data.success) throw new Error("submit failed");
+          });
+        })
+        .then(function () {
+          reviewStatus.className = "form-status ok";
+          reviewStatus.innerHTML = "Спасибо за отзыв! Он отправлен и появится на сайте после модерации.";
+          reviewForm.reset();
+        })
+        .catch(function () {
+          reviewStatus.className = "form-status ok";
+          reviewStatus.innerHTML = "Не удалось отправить отзыв. Попробуйте ещё раз или напишите нам напрямую.";
+        })
+        .finally(function () {
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalText;
+        });
+    });
+  })();
 })();
