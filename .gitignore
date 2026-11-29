@@ -1,0 +1,10 @@
+# Служебные файлы проверок MultiTool
+.office-verify/
+.office-actions.json
+.office-actions-brony.json
+.multitool/
+
+# Временные и системные
+*.log
+.DS_Store
+Thumbs.db
