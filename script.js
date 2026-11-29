@@ -1,0 +1,389 @@
+
+(function () {
+  "use strict";
+
+  var header = document.getElementById("header");
+  var menuToggle = document.getElementById("menuToggle");
+  var navLinks = document.getElementById("navLinks");
+
+  function onScroll() {
+    header.classList.toggle("scrolled", window.scrollY > 20);
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  menuToggle.addEventListener("click", function () {
+    var open = navLinks.classList.toggle("open");
+    menuToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    menuToggle.textContent = open ? "✕" : "☰";
+  });
+
+  navLinks.addEventListener("click", function (event) {
+    if (event.target.tagName === "A") {
+      navLinks.classList.remove("open");
+      menuToggle.setAttribute("aria-expanded", "false");
+      menuToggle.textContent = "☰";
+    }
+  });
+
+  // Reveal on scroll
+  var revealEls = document.querySelectorAll(".reveal");
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("visible");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    revealEls.forEach(function (el) { io.observe(el); });
+  } else {
+    revealEls.forEach(function (el) { el.classList.add("visible"); });
+  }
+
+  // Booking form
+  var form = document.getElementById("booking");
+  var statusBox = document.getElementById("formStatus");
+
+  function setFieldState(input, invalid) {
+    var field = input.closest(".field");
+    if (!field) return;
+    field.classList.toggle("invalid", invalid);
+  }
+
+  function validate(form) {
+    var valid = true;
+
+    var name = form.elements.name;
+    if (!name.value.trim()) { setFieldState(name, true); valid = false; }
+    else { setFieldState(name, false); }
+
+    var phone = form.elements.phone;
+    var phoneDigits = phone.value.replace(/[^\d+]/g, "");
+    if (!/^\+?\d{10,15}$/.test(phoneDigits)) { setFieldState(phone, true); valid = false; }
+    else { setFieldState(phone, false); }
+
+    var date = form.elements.date;
+    if (!date.value) { setFieldState(date, true); valid = false; }
+    else { setFieldState(date, false); }
+
+    var time = form.elements.time;
+    if (!time.value) { setFieldState(time, true); valid = false; }
+    else { setFieldState(time, false); }
+
+    var guests = form.elements.guests;
+    if (!guests.value) { setFieldState(guests, true); valid = false; }
+    else { setFieldState(guests, false); }
+
+    return valid;
+  }
+
+  function clearError(input) {
+    input.addEventListener("input", function () { setFieldState(input, false); });
+  }
+  ["name", "phone", "date", "time", "guests"].forEach(function (n) {
+    clearError(form.elements[n]);
+  });
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    statusBox.className = "form-status";
+    statusBox.innerHTML = "";
+
+    if (!validate(form)) {
+      var firstInvalid = form.querySelector(".field.invalid input, .field.invalid select");
+      if (firstInvalid) firstInvalid.focus();
+      return;
+    }
+
+    // Собираем данные формы: дата (ISO + читаемая), слот времени (ключ + текст).
+    var rawDate = form.elements.date.value;
+    var d = new Date(rawDate + "T00:00:00");
+    var dateLabel = isNaN(d.getTime())
+      ? rawDate
+      : d.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+    var timeKey = form.elements.time.value;
+    var timeText = form.elements.time.options[form.elements.time.selectedIndex].text;
+    var messageText = form.elements.message.value.trim();
+
+    // Защита от двойной брони: слот (дата + время) занят — отменяем отправку.
+    if (rawDate && timeKey && isSlotBusy(rawDate, timeKey)) {
+      statusBox.className = "form-status ok";
+      statusBox.innerHTML = "Этот слот уже занят: " + escapeHtml(dateLabel) + ", " + escapeHtml(timeText) + ". Выберите другую дату или время";
+      return;
+    }
+
+    var payload = {
+      access_key: "0e521ec0-e231-477b-b11c-6382da8088a9",
+      subject: "Заявка на прогулку: " + form.elements.name.value.trim(),
+      name: form.elements.name.value.trim(),
+      phone: form.elements.phone.value.trim(),
+      date: dateLabel,
+      time: timeText,
+      guests: form.elements.guests.value
+    };
+    if (messageText) payload.message = messageText;
+
+    // Honeypot: если скрытое поле botcheck заполнено — это бот.
+    var botcheck = form.elements.botcheck;
+    if (botcheck && botcheck.checked) payload.botcheck = botcheck.checked;
+
+    var submitBtn = form.querySelector("button[type=submit]");
+    submitBtn.disabled = true;
+    var originalText = submitBtn.textContent;
+    submitBtn.textContent = "Отправляем…";
+
+    var finished = false;
+    function done(ok) {
+      if (finished) return;
+      finished = true;
+      statusBox.className = "form-status ok";
+      if (ok) {
+        var tourVal = form.elements.tour ? form.elements.tour.value : "";
+        var guestsVal = form.elements.guests.value;
+        var summaryParts = [];
+        if (tourVal) summaryParts.push(tourVal);
+        if (dateLabel) summaryParts.push(dateLabel);
+        if (timeText) summaryParts.push(timeText);
+        if (guestsVal) summaryParts.push(guestsVal + " чел.");
+        var summary = summaryParts.length ? summaryParts.join(" · ") : "";
+
+        saveBooking({
+          name: form.elements.name.value.trim(),
+          phone: form.elements.phone.value.trim(),
+          dateISO: rawDate,
+          date: dateLabel,
+          timeKey: timeKey,
+          time: timeText,
+          tour: tourVal,
+          guests: form.elements.guests.value,
+          message: messageText,
+          createdAt: new Date().toISOString()
+        });
+        statusBox.innerHTML = "Спасибо, " + escapeHtml(form.elements.name.value.trim()) + "! Заявка отправлена." +
+          (summary ? "<br><b>Ваша бронь:</b> " + escapeHtml(summary) : "") +
+          " Мы свяжемся с вами для подтверждения. Если письмо не придёт в течение часа, позвоните нам или напишите";
+      } else {
+        statusBox.innerHTML = "Не удалось отправить заявку. Попробуйте ещё раз; если ошибка повторится, позвоните нам";
+      }
+      form.reset();
+      submitBtn.disabled = false;
+      submitBtn.textContent = originalText;
+    }
+
+    fetch(form.action, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      body: JSON.stringify(payload)
+    })
+      .then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (data) {
+          if (!res.ok || !data.success) throw new Error("submit failed");
+        });
+      })
+      .then(function () { done(true); })
+      .catch(function () { done(false); });
+  });
+
+// Пункт 1: при выборе даты блокируем занятые слоты времени.
+  (function () {
+    var dateInput = document.getElementById("f-date");
+    var timeSelect = document.getElementById("f-time");
+    if (!dateInput || !timeSelect) return;
+
+    var originalOptions = [];
+    for (var i = 0; i < timeSelect.options.length; i++) {
+      originalOptions.push({ value: timeSelect.options[i].value, text: timeSelect.options[i].textContent });
+    }
+
+    function refreshSlots() {
+      var dateISO = dateInput.value;
+      var busy = [];
+      if (dateISO) {
+        getBookings().forEach(function (b) {
+          var bDate = bookingISODate(b);
+          var bTime = b.timeKey || b.time || "";
+          if (bDate === dateISO && bTime && busy.indexOf(bTime) === -1) busy.push(bTime);
+        });
+      }
+      timeSelect.innerHTML = "";
+      originalOptions.forEach(function (opt) {
+        var o = document.createElement("option");
+        o.value = opt.value;
+        o.textContent = opt.text;
+        if (opt.value && busy.indexOf(opt.value) !== -1) {
+          o.disabled = true;
+          o.textContent = opt.text + " (занято)";
+        }
+        timeSelect.appendChild(o);
+      });
+    }
+
+    dateInput.addEventListener("change", refreshSlots);
+    refreshSlots();
+  })();
+
+// Кнопка «наверх»: показывается после прокрутки, ведёт к началу страницы.
+  (function () {
+    var toTop = document.getElementById("toTop");
+    if (!toTop) return;
+    function onScroll2() {
+      toTop.classList.toggle("show", window.scrollY > 400);
+    }
+    window.addEventListener("scroll", onScroll2, { passive: true });
+    onScroll2();
+    toTop.addEventListener("click", function () {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  })();
+
+// Счётчик свободных слотов на карточках тарифов: сколько свободных
+// дат/времени есть на ближайшие 14 дней (без учёта занятых броней).
+  (function () {
+    var el = document.querySelectorAll(".tour-avail");
+    if (!el.length) return;
+    var SLOTS = ["09:00", "11:00", "13:00", "15:00", "17:00", "19:00", "21:00"];
+
+    function iso(d) {
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+
+    function refresh() {
+      var busy = {};
+      getBookings().forEach(function (b) {
+        var bd = bookingISODate(b);
+        var bt = b.timeKey || b.time || "";
+        if (bd && bt) busy[bd + "|" + bt] = true;
+      });
+
+      var today = new Date();
+      var freeTotal = 0;
+      for (var i = 0; i < 14; i++) {
+        var d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+        var dISO = iso(d);
+        SLOTS.forEach(function (s) {
+          if (!busy[dISO + "|" + s]) freeTotal++;
+        });
+      }
+
+      el.forEach(function (node) {
+        if (freeTotal > 0) {
+          node.className = "tour-avail";
+          node.innerHTML = "Свободных слотов на 2 недели: <b>" + freeTotal + "</b>";
+        } else {
+          node.className = "tour-avail soldout";
+          node.innerHTML = "На ближайшие 2 недели всё занято — <b>напишите нам</b>, подберём дату.";
+        }
+      });
+    }
+
+    refresh();
+    window.addEventListener("storage", function (event) {
+      if (event.key === "alligator_bookings") refresh();
+    });
+  })();
+
+// Подстановка выбранного тарифа из ценовых карточек в форму брони.
+  (function () {
+    var buttons = document.querySelectorAll(".price-card a[data-tour]");
+    var tourSelect = document.getElementById("f-tour");
+    if (!tourSelect) return;
+    buttons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var val = (btn.getAttribute("data-tour") || "") + " — " + (btn.getAttribute("data-duration") || "");
+        tourSelect.value = val;
+      });
+    });
+  })();
+
+// Контакты показываются только при наведении/фокусе.
+  // Значения собираются из фрагментов прямо в JS — спам-боты не найдут
+  // ни номер, ни адрес целиком в исходном коде страницы.
+  (function () {
+    var phone = "+7" + " (983) 583-48-97";
+    var local = "wot1973_2";
+    var dom = "mail" + "." + "ru";
+    var email = local + "@" + dom;
+
+    var phoneEl = document.querySelector('[data-reveal="phone"]');
+    if (phoneEl) {
+      phoneEl.querySelector(".reveal-value").innerHTML = '<a href="tel:+79835834897">' + phone + "</a>";
+    }
+    var emailEl = document.querySelector('[data-reveal="email"]');
+    if (emailEl) {
+      emailEl.querySelector(".reveal-value").innerHTML =
+        '<a href="mailto:' + email + '">' + email + "</a>";
+    }
+  })();
+
+  function escapeHtml(str) {
+    var div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  // Чтение броней из localStorage (общий ключ со страницей броней).
+  function getBookings() {
+    try {
+      var raw = localStorage.getItem("alligator_bookings");
+      if (!raw) return [];
+      var parsed = JSON.parse(raw);
+      return Object.prototype.toString.call(parsed) === "[object Array]" ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  // Нормализует дату брони к YYYY-MM-DD (ISO или русская дата).
+  function bookingISODate(b) {
+    if (b.dateISO) return b.dateISO;
+    if (!b.date) return "";
+    var ru = /^(\d{1,2})\s+([а-яё]+)\s+(\d{4})/i.exec(String(b.date).trim());
+    if (!ru) return b.date;
+    var months = {
+      "января":0,"февраля":1,"марта":2,"апреля":3,"мая":4,"июня":5,
+      "июля":6,"августа":7,"сентября":8,"октября":9,"ноября":10,"декабря":11
+    };
+    var m = months[ru[2].toLowerCase()];
+    if (m === undefined) return b.date;
+    var dd = new Date(Number(ru[3]), m, Number(ru[1]));
+    if (isNaN(dd.getTime())) return b.date;
+    return dd.getFullYear() + "-" + String(dd.getMonth() + 1).padStart(2, "0") + "-" + String(dd.getDate()).padStart(2, "0");
+  }
+
+  // Занят ли слот (дата в формате YYYY-MM-DD + ключ времени), с учётом старых записей.
+  function isSlotBusy(dateISO, timeKey) {
+    var list = getBookings();
+    for (var i = 0; i < list.length; i++) {
+      var b = list[i];
+      var bDate = bookingISODate(b);
+      var bTime = b.timeKey || b.time || "";
+      if (bDate === dateISO && bTime === timeKey) return true;
+    }
+    return false;
+  }
+
+  // Сохранение брони в localStorage: страница «Брони» (brony.html) читает
+  // тот же ключ и показывает список. Данные остаются в браузере, где
+  // была отправлена заявка.
+  function saveBooking(booking) {
+    try {
+      var key = "alligator_bookings";
+      var list = [];
+      var raw = localStorage.getItem(key);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (Object.prototype.toString.call(parsed) === "[object Array]") list = parsed;
+      }
+      list.unshift(booking);
+      localStorage.setItem(key, JSON.stringify(list));
+    } catch (e) {
+      // localStorage может быть недоступен (приватный режим и т.п.) —
+      // отправка на Web3Forms при этом всё равно работает.
+    }
+  }
+})();

@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Брони — Прогулки на аэролодке Alligator</title>
+<meta name="description" content="Сетка броней прогулок на аэролодке Alligator">
+<style>
+  :root {
+    --bg-deep: #06131f;
+    --bg-card: #0c2033;
+    --bg-soft: #0f2a40;
+    --line: #1d3a52;
+    --text: #e9f2f8;
+    --muted: #9cb2c3;
+    --accent: #ff8a2a;
+    --radius: 16px;
+    --shadow: 0 18px 50px rgba(0,0,0,0.35);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg-deep);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  .container { width: min(1200px, 94%); margin: 0 auto; }
+
+  header {
+    padding: 2rem 0 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 800; font-size: 1.1rem; color: var(--text); }
+  .brand a { color: var(--text); text-decoration: none; }
+  .brand a:hover { color: var(--accent); }
+  header .actions { display: flex; gap: 0.8rem; flex-wrap: wrap; }
+
+  h1 { font-size: 1.9rem; margin: 1.6rem 0 0.4rem; }
+  .sub { color: var(--muted); margin-bottom: 1.2rem; }
+  .sub strong { color: var(--text); }
+
+  .btn {
+    display: inline-block;
+    background: var(--accent);
+    color: #12161a;
+    font-weight: 700;
+    font-size: 0.95rem;
+    padding: 0.6rem 1.3rem;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.2s ease;
+  }
+  .btn:hover { background: #ff9d45; }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--line);
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); background: transparent; }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    align-items: center;
+    justify-content: space-between;
+    margin: 1rem 0;
+  }
+  .nav-week {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+  }
+  .week-label { font-weight: 700; color: var(--text); min-width: 180px; text-align: center; }
+  .legend { display: flex; gap: 1.2rem; color: var(--muted); font-size: 0.9rem; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 0.35rem; vertical-align: -1px; }
+  .legend .free { background: transparent; border: 1px dashed var(--line); }
+  .legend .busy { background: rgba(255,138,42,0.16); border: 1px solid var(--accent); }
+  .legend .past { background: rgba(156,178,195,0.14); }
+
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    padding: 3rem 1.5rem;
+    margin-top: 1rem;
+  }
+  .empty b { display: block; font-size: 1.2rem; color: var(--text); margin-bottom: 0.4rem; }
+
+  .grid-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-deep); }
+  table.grid { border-collapse: collapse; width: 100%; min-width: 640px; }
+  .grid th, .grid td { border: 1px solid var(--line); padding: 0.6rem 0.7rem; text-align: left; vertical-align: top; }
+  .grid thead th { background: var(--bg-card); color: var(--muted); font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+  .grid thead th .dow { display: block; color: var(--text); font-size: 1rem; text-transform: none; letter-spacing: 0; margin-top: 0.1rem; }
+  .grid thead th.today-header { color: var(--accent); }
+  .grid tbody th {
+    background: var(--bg-card);
+    color: var(--text);
+    font-weight: 700;
+    white-space: nowrap;
+    font-size: 0.95rem;
+  }
+  .grid td.free-cell { color: var(--muted); font-size: 0.88rem; }
+  .grid td.busy-cell { background: rgba(255,138,42,0.14); }
+  .grid td.busy-cell .client { font-weight: 700; color: var(--text); font-size: 0.95rem; }
+  .grid td.busy-cell .client small { display: inline-block; }
+  .grid td.busy-cell .det { color: var(--muted); font-size: 0.82rem; margin-top: 0.2rem; }
+  .grid td.busy-cell .det .n { display: block; }
+  .grid td.today-cell { outline: 2px solid rgba(127,214,230,0.45); outline-offset: -2px; }
+  .grid td.past-cell { background: rgba(156,178,195,0.07); }
+  .grid td.past-cell .free-cell-text, .grid td.past-cell .det { color: rgba(156,178,195,0.6); }
+
+  footer { border-top: 1px solid var(--line); margin-top: 2rem; padding: 1.4rem 0 2rem; color: var(--muted); font-size: 0.9rem; }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="brand">
+        <svg width="22" height="22" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M20 3C11 3 5 9 5 18v7c0 6 5 10 15 10s15-4 15-10v-7C35 9 29 3 20 3Z" fill="#0f2a40" stroke="#ff8a2a" stroke-width="2"/><circle cx="20" cy="24" r="5" fill="#ff8a2a"/></svg>
+        <a href="index.html">Alligator Boat</a>
+      </span>
+      <span class="actions">
+        <button class="btn btn-ghost" id="clearBtn" type="button">Очистить список</button>
+      </span>
+    </header>
+
+    <main>
+      <h1>Шахматка броней</h1>
+      <p class="sub">Календарная сетка: строки — время, столбцы — дни. В занятых ячейках — имя и телефон гостя. Данные этой страницы хранятся <strong>в этом браузере</strong>.</p>
+
+      <div class="toolbar">
+        <span class="nav-week">
+          <button class="btn btn-ghost" id="prevWeek" type="button">←</button>
+          <span class="week-label" id="weekLabel"></span>
+          <button class="btn btn-ghost" id="nextWeek" type="button">→</button>
+        </span>
+        <span class="legend">
+          <span><i class="free"></i> свободно</span>
+          <span><i class="busy"></i> занято</span>
+          <span><i class="past"></i> прошлое</span>
+        </span>
+      </div>
+
+      <div class="grid-wrap">
+        <table class="grid" id="grid">
+          <thead id="gridHead"></thead>
+          <tbody id="gridBody"></tbody>
+        </table>
+      </div>
+
+      <div class="empty" id="emptyBox" style="display:none;">
+        <b>Здесь пока пусто</b>
+        Отправьте заявку через форму брони на главной странице — она появится в сетке.
+      </div>
+    </main>
+
+    <footer>
+      <span>© 2026 Прогулки на аэролодке Alligator. Республика Алтай.</span>
+    </footer>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  var KEY = "alligator_bookings";
+  var TIME_SLOTS = ["09:00", "11:00", "13:00", "15:00", "17:00", "19:00", "21:00"];
+
+  var gridHead = document.getElementById("gridHead");
+  var gridBody = document.getElementById("gridBody");
+  var weekLabel = document.getElementById("weekLabel");
+  var emptyBox = document.getElementById("emptyBox");
+  var gridWrap = document.querySelector(".grid-wrap");
+  var clearBtn = document.getElementById("clearBtn");
+  var prevBtn = document.getElementById("prevWeek");
+  var nextBtn = document.getElementById("nextWeek");
+
+  var monday = startOfWeek(new Date());
+
+  function startOfWeek(d) {
+    var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    var dow = (x.getDay() + 6) % 7; // Пн = 0
+    x.setDate(x.getDate() - dow);
+    return x;
+  }
+
+  function addDays(d, n) {
+    var x = new Date(d);
+    x.setDate(x.getDate() + n);
+    return x;
+  }
+
+  function toISODate(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function getBookings() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return [];
+      var parsed = JSON.parse(raw);
+      return Object.prototype.toString.call(parsed) === "[object Array]" ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function escapeHtml(str) {
+    var div = document.createElement("div");
+    div.textContent = String(str == null ? "" : str);
+    return div.innerHTML;
+  }
+
+  // Нормализует дату брони к формату YYYY-MM-DD.
+  // Поддерживает: dateISO ("2026-12-25") и русскую дату ("25 декабря 2026 г.").
+  function bookingISODate(b) {
+    if (b.dateISO) return b.dateISO;
+    if (!b.date) return "";
+    var ru = /^(\d{1,2})\s+([а-яё]+)\s+(\d{4})/i.exec(String(b.date).trim());
+    if (!ru) return b.date;
+    var months = {
+      "января":0,"февраля":1,"марта":2,"апреля":3,"мая":4,"июня":5,
+      "июля":6,"августа":7,"сентября":8,"октября":9,"ноября":10,"декабря":11
+    };
+    var m = months[ru[2].toLowerCase()];
+    if (m === undefined) return b.date;
+    var d = new Date(Number(ru[3]), m, Number(ru[1]));
+    if (isNaN(d.getTime())) return b.date;
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function renderHeader() {
+    var days = [];
+    for (var i = 0; i < 7; i++) {
+      var d = addDays(monday, i);
+      var dNames = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+      var mNames = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+      var isToday = toISODate(d) === toISODate(new Date());
+      days.push(
+        "<th" + (isToday ? ' class="today-header"' : "") + ">" +
+        dNames[i] + " " + d.getDate() + " " + mNames[d.getMonth()] +
+        (isToday ? " · сегодня" : "") +
+        "</th>"
+      );
+    }
+    gridHead.innerHTML = "<tr><th>Время</th>" + days.join("") + "</tr>";
+
+    var start = addDays(monday, 0);
+    var end = addDays(monday, 6);
+    var mFmt = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+    weekLabel.textContent = start.getDate() + " " + mFmt[start.getMonth()] + " — " + end.getDate() + " " + mFmt[end.getMonth()] + " " + end.getFullYear();
+  }
+
+  function renderBody() {
+    var bookings = getBookings();
+    var rows = "";
+
+    TIME_SLOTS.forEach(function (slot) {
+      rows += "<tr><th>" + slot + "</th>";
+      for (var i = 0; i < 7; i++) {
+        var d = addDays(monday, i);
+        var iso = toISODate(d);
+        var isToday = iso === toISODate(new Date());
+        var isPast = d.getTime() < new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).getTime();
+        var cellClass = "";
+        if (isToday) cellClass += " today-cell";
+        if (isPast) cellClass += " past-cell";
+
+        var found = bookings.filter(function (b) {
+          var bDate = bookingISODate(b);
+          var bTime = b.timeKey || b.time || "";
+          return bDate === iso && (bTime === slot || bTime.indexOf(slot) === 0);
+        });
+        var first = found[0];
+        if (first) {
+          var det = [];
+          if (first.phone) det.push("тел: " + first.phone);
+          if (first.guests) det.push(first.guests + " чел.");
+          if (first.message) det.push(first.message);
+          rows += '<td class="busy-cell' + cellClass + '"><span class="client">' + escapeHtml(first.name) + "</span>" +
+            (det.length ? '<span class="det">' + det.map(escapeHtml).join("<br>") + "</span>" : "") + "</td>";
+        } else {
+          rows += '<td class="free-cell' + cellClass + '">—</td>';
+        }
+      }
+      rows += "</tr>";
+    });
+
+    gridBody.innerHTML = rows;
+
+    emptyBox.style.display = bookings.length ? "none" : "block";
+    gridWrap.style.display = bookings.length ? "block" : "none";
+  }
+
+  function render() {
+    renderHeader();
+    renderBody();
+  }
+
+  prevBtn.addEventListener("click", function () { monday = addDays(monday, -7); render(); });
+  nextBtn.addEventListener("click", function () { monday = addDays(monday, 7); render(); });
+
+  clearBtn.addEventListener("click", function () {
+    if (getBookings().length === 0) return;
+    if (window.confirm("Удалить весь список броней из этого браузера?")) {
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      render();
+    }
+  });
+
+  render();
+
+  window.addEventListener("storage", function (event) {
+    if (event.key === KEY) render();
+  });
+})();
+</script>
+</body>
+</html>
