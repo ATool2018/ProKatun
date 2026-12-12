@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Брони — Прогулки на аэролодке Alligator</title>
 <meta name="description" content="Сетка броней прогулок на аэролодке Alligator">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
   :root {
     --bg-deep: #06131f;
@@ -59,12 +61,36 @@
     transition: background 0.2s ease;
   }
   .btn:hover { background: #ff9d45; }
+  .btn:disabled { opacity: 0.6; cursor: default; }
   .btn-ghost {
     background: transparent;
     color: var(--text);
     border: 1px solid var(--line);
   }
   .btn-ghost:hover { border-color: var(--accent); color: var(--accent); background: transparent; }
+
+  .login {
+    max-width: 420px;
+    margin: 1.4rem 0 2rem;
+    padding: 1.4rem;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .login p { color: var(--muted); font-size: 0.92rem; margin-bottom: 1rem; }
+  .login form { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+  .login input {
+    flex: 1 1 180px;
+    min-width: 0;
+    background: var(--bg-deep);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0.6rem 1rem;
+    font-size: 0.95rem;
+  }
+  .login input:focus { outline: 2px solid rgba(255,138,42,0.35); outline-offset: 1px; }
+  .login-error { color: #ff9d8a; font-size: 0.9rem; margin-top: 0.8rem; min-height: 1.2em; }
 
   .toolbar {
     display: flex;
@@ -130,37 +156,50 @@
         <a href="index.html">Alligator Boat</a>
       </span>
       <span class="actions">
-        <button class="btn btn-ghost" id="clearBtn" type="button">Очистить список</button>
+        <button class="btn btn-ghost" id="refreshBtn" type="button" style="display:none;">Обновить</button>
+        <button class="btn btn-ghost" id="logoutBtn" type="button" style="display:none;">Выйти</button>
+        <button class="btn btn-ghost" id="clearBtn" type="button" style="display:none;">Очистить локальные</button>
       </span>
     </header>
 
     <main>
       <h1>Шахматка броней</h1>
-      <p class="sub">Календарная сетка: строки — время, столбцы — дни. В занятых ячейках — имя и телефон гостя. Показываются общие брони из Google-таблицы <strong>и</strong> заявки из этого браузера.</p>
+      <p class="sub">Календарная сетка: строки — время, столбцы — дни. Показываются общие брони из Google-таблицы <strong>и</strong> заявки из этого браузера.</p>
 
-      <div class="toolbar">
-        <span class="nav-week">
-          <button class="btn btn-ghost" id="prevWeek" type="button">←</button>
-          <span class="week-label" id="weekLabel"></span>
-          <button class="btn btn-ghost" id="nextWeek" type="button">→</button>
-        </span>
-        <span class="legend">
-          <span><i class="free"></i> свободно</span>
-          <span><i class="busy"></i> занято</span>
-          <span><i class="past"></i> прошлое</span>
-        </span>
+      <div class="login" id="loginBox" style="display:none;">
+        <p>Введите пароль владельца, чтобы увидеть имена и телефоны гостей. Пароль хранится только в этой вкладке до закрытия.</p>
+        <form id="loginForm">
+          <input id="adminKey" type="password" autocomplete="current-password" placeholder="Пароль" aria-label="Пароль владельца">
+          <button class="btn" type="submit">Открыть</button>
+        </form>
+        <div class="login-error" id="loginError" role="alert" aria-live="polite"></div>
       </div>
 
-      <div class="grid-wrap">
-        <table class="grid" id="grid">
-          <thead id="gridHead"></thead>
-          <tbody id="gridBody"></tbody>
-        </table>
-      </div>
+      <div id="bookingsApp" style="display:none;">
+        <div class="toolbar">
+          <span class="nav-week">
+            <button class="btn btn-ghost" id="prevWeek" type="button">←</button>
+            <span class="week-label" id="weekLabel"></span>
+            <button class="btn btn-ghost" id="nextWeek" type="button">→</button>
+          </span>
+          <span class="legend">
+            <span><i class="free"></i> свободно</span>
+            <span><i class="busy"></i> занято</span>
+            <span><i class="past"></i> прошлое</span>
+          </span>
+        </div>
 
-      <div class="empty" id="emptyBox" style="display:none;">
-        <b>Здесь пока пусто</b>
-        Отправьте заявку через форму брони на главной странице — она появится в сетке.
+        <div class="grid-wrap">
+          <table class="grid" id="grid">
+            <thead id="gridHead"></thead>
+            <tbody id="gridBody"></tbody>
+          </table>
+        </div>
+
+        <div class="empty" id="emptyBox" style="display:none;">
+          <b>Здесь пока пусто</b>
+          Отправьте заявку через форму брони на главной странице — она появится в сетке.
+        </div>
       </div>
     </main>
 
@@ -169,14 +208,12 @@
     </footer>
   </div>
 
+<script src="bookings.js"></script>
 <script>
 (function () {
   "use strict";
 
-  var KEY = "alligator_bookings";
-  var REMOTE_CACHE_KEY = "alligator_bookings_remote";
-  var SHEET_ID = "1V8T-P1JABriGhmPPQyga0kWSd7qdAVkS1vkUTdfZFZk";
-  var SHEET_WEB_APP = "https://script.google.com/macros/s/AKfycbzOj7bxOQujUGA87pmKrDLIPhgUU82TDg80t8Jn4H3kqzj0xvCdkxjnfLLxcMKDDbzh/exec";
+  var SESSION_KEY = "prokatun_admin_key";
   var TIME_SLOTS = ["09:00", "11:00", "13:00", "15:00", "17:00", "19:00", "21:00"];
 
   var gridHead = document.getElementById("gridHead");
@@ -187,8 +224,18 @@
   var clearBtn = document.getElementById("clearBtn");
   var prevBtn = document.getElementById("prevWeek");
   var nextBtn = document.getElementById("nextWeek");
+  var loginBox = document.getElementById("loginBox");
+  var loginForm = document.getElementById("loginForm");
+  var adminKeyInput = document.getElementById("adminKey");
+  var loginError = document.getElementById("loginError");
+  var loginSubmit = loginForm.querySelector("button[type=submit]");
+  var appBox = document.getElementById("bookingsApp");
+  var refreshBtn = document.getElementById("refreshBtn");
+  var logoutBtn = document.getElementById("logoutBtn");
 
   var monday = startOfWeek(new Date());
+  var remoteBookings = [];
+  var currentKey = "";
 
   function startOfWeek(d) {
     var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -207,137 +254,28 @@
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
 
-  function getBookings() {
-    try {
-      var raw = localStorage.getItem(KEY);
-      if (!raw) return [];
-      var parsed = JSON.parse(raw);
-      return Object.prototype.toString.call(parsed) === "[object Array]" ? parsed : [];
-    } catch (e) {
-      return [];
-    }
-  }
-
-  function getRemoteCache() {
-    try {
-      var raw = localStorage.getItem(REMOTE_CACHE_KEY);
-      if (!raw) return [];
-      var parsed = JSON.parse(raw);
-      return Object.prototype.toString.call(parsed) === "[object Array]" ? parsed : [];
-    } catch (e) {
-      return [];
-    }
-  }
-
-  // Все брони: локальные (этот браузер) + общие (Google-таблица).
-  function getAllBookings() {
-    return getBookings().concat(getRemoteCache());
-  }
-
-  // Строки таблицы (Имя, Дата, Время, Тариф, Телефон, Комментарий) → брони.
-  function rowsToBookings(rows) {
-    function cellText(c) {
-      if (!c || c.v == null) return "";
-      return typeof c.v === "string" ? c.v : String(c.v);
-    }
-    // Google может сохранить «09:00» как дату-время: "Date(1899,11,30,9,0,0)".
-    function gvizDateParts(s) {
-      var m = /^Date\((\d+),(\d+),(\d+),(\d+),(\d+)/.exec(s);
-      return m ? { y: +m[1], mo: +m[2], d: +m[3], h: +m[4], mi: +m[5] } : null;
-    }
-    function timeKey(s) {
-      var p = gvizDateParts(s);
-      if (!p) return s;
-      return String(p.h).padStart(2, "0") + ":" + String(p.mi).padStart(2, "0");
-    }
-    function dateISO(s) {
-      var p = gvizDateParts(s);
-      if (!p) return s;
-      if (p.y === 1899 && p.mo === 11 && p.d === 30) return ""; // только время
-      return p.y + "-" + String(p.mo + 1).padStart(2, "0") + "-" + String(p.d).padStart(2, "0");
-    }
-
-    var out = [];
-    rows.forEach(function (r) {
-      var cells = (r && r.c) || [];
-      var name = cellText(cells[0]).trim();
-      var date = dateISO(cellText(cells[1])).trim();
-      var time = timeKey(cellText(cells[2])).trim();
-      if (!name && !date && !time) return;
-      out.push({
-        name: name,
-        date: date,
-        timeKey: time,
-        time: time,
-        tour: cellText(cells[3]),
-        phone: cellText(cells[4]),
-        message: cellText(cells[5])
-      });
+  function localBookings() {
+    return ProKatun.localBookings().map(function (b) {
+      return {
+        name: String(b.name || ""),
+        date: ProKatun.normalizeDate(b.dateISO || b.date),
+        time: ProKatun.normalizeTime(b.timeKey || b.time),
+        tariff: String(b.tour || ""),
+        phone: String(b.phone || ""),
+        comment: String(b.message || ""),
+        local: true
+      };
     });
-    return out;
   }
 
-  // Получить брони из Google-таблицы (JSONP, без CORS).
-  function loadRemoteBookings(callback) {
-    callback = callback || function () {};
-    var url = "https://docs.google.com/spreadsheets/d/" + SHEET_ID + "/gviz/tq?tqx=out:json&t=" + Date.now();
-    var s = document.createElement("script");
-    s.async = true;
-
-    function cleanup() {
-      window.clearTimeout(timer);
-      if (s.parentNode) s.parentNode.removeChild(s);
-      try { delete window.google.visualization.Query.setResponse; } catch (e) {}
-    }
-
-    var timer = window.setTimeout(function () { cleanup(); callback([]); }, 8000);
-
-    window.google = window.google || {};
-    window.google.visualization = window.google.visualization || {};
-    window.google.visualization.Query = window.google.visualization.Query || {};
-    window.google.visualization.Query.setResponse = function (resp) {
-      var rows = [];
-      try {
-        if (resp && resp.status === "ok" && resp.table && resp.table.rows) {
-          rows = resp.table.rows;
-        }
-      } catch (e) {}
-      cleanup();
-      var list = rowsToBookings(rows);
-      setRemoteCache(list);
-      callback(list);
-    };
-    s.onerror = function () { cleanup(); callback([]); };
-    s.src = url;
-    document.head.appendChild(s);
-  }
-
-  function setRemoteCache(list) {
-    try { localStorage.setItem(REMOTE_CACHE_KEY, JSON.stringify(list)); } catch (e) {}
+  function allBookings() {
+    return remoteBookings.concat(localBookings());
   }
 
   function escapeHtml(str) {
     var div = document.createElement("div");
     div.textContent = String(str == null ? "" : str);
     return div.innerHTML;
-  }
-
-  // Нормализует дату брони к формату YYYY-MM-DD.
-  // Поддерживает: dateISO ("2026-12-25") и русскую дату ("25 декабря 2026 г.").
-  function bookingISODate(b) {
-    if (b.dateISO) return b.dateISO;
-    if (!b.date) return "";
-    var ru = /^(\d{1,2})\s+([а-яё]+)\s+(\d{4})/i.exec(String(b.date).trim());
-    if (!ru) return b.date;
-    var months = {
-      "января":0,"февраля":1,"марта":2,"апреля":3,"мая":4,"июня":5,
-      "июля":6,"августа":7,"сентября":8,"октября":9,"ноября":10,"декабря":11
-    };
-    var m = months[ru[2].toLowerCase()];
-    if (m === undefined) return b.date;
-    var d = new Date(Number(ru[3]), m, Number(ru[1]));
-    if (isNaN(d.getTime())) return b.date;
-    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
 
   function renderHeader() {
@@ -363,7 +301,7 @@
   }
 
   function renderBody() {
-    var bookings = getAllBookings();
+    var bookings = allBookings();
     var rows = "";
 
     TIME_SLOTS.forEach(function (slot) {
@@ -378,16 +316,14 @@
         if (isPast) cellClass += " past-cell";
 
         var found = bookings.filter(function (b) {
-          var bDate = bookingISODate(b);
-          var bTime = b.timeKey || b.time || "";
-          return bDate === iso && (bTime === slot || bTime.indexOf(slot) === 0);
+          return b.date === iso && b.time === slot;
         });
         var first = found[0];
         if (first) {
           var det = [];
           if (first.phone) det.push("тел: " + first.phone);
-          if (first.guests) det.push(first.guests + " чел.");
-          if (first.message) det.push(first.message);
+          if (first.tariff) det.push(first.tariff);
+          if (first.comment) det.push(first.comment);
           rows += '<td class="busy-cell' + cellClass + '"><span class="client">' + escapeHtml(first.name) + "</span>" +
             (det.length ? '<span class="det">' + det.map(escapeHtml).join("<br>") + "</span>" : "") + "</td>";
         } else {
@@ -408,25 +344,86 @@
     renderBody();
   }
 
-  prevBtn.addEventListener("click", function () { monday = addDays(monday, -7); render(); });
-  nextBtn.addEventListener("click", function () { monday = addDays(monday, 7); render(); });
+  function setAuthorized(on) {
+    loginBox.style.display = on ? "none" : "block";
+    appBox.style.display = on ? "block" : "none";
+    refreshBtn.style.display = on ? "" : "none";
+    logoutBtn.style.display = on ? "" : "none";
+    clearBtn.style.display = on ? "" : "none";
+  }
+
+  function load(key) {
+    currentKey = key;
+    loginError.textContent = "";
+    loginSubmit.disabled = true;
+    ProKatun.loadAdminBookings(key, function (data) {
+      loginSubmit.disabled = false;
+      if (data && data.ok && Object.prototype.toString.call(data.bookings) === "[object Array]") {
+        remoteBookings = data.bookings;
+        try { sessionStorage.setItem(SESSION_KEY, key); } catch (e) {}
+        setAuthorized(true);
+        render();
+        return;
+      }
+
+      remoteBookings = [];
+      setAuthorized(false);
+      if (data && data.error === "forbidden") {
+        loginError.textContent = "Неверный пароль.";
+        try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+      } else {
+        loginError.textContent = "Не удалось получить данные. Проверьте соединение и повторите.";
+      }
+      adminKeyInput.focus();
+    });
+  }
+
+  loginForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var key = adminKeyInput.value.trim();
+    if (!key) {
+      loginError.textContent = "Введите пароль.";
+      adminKeyInput.focus();
+      return;
+    }
+    load(key);
+  });
+
+  refreshBtn.addEventListener("click", function () {
+    if (currentKey) load(currentKey);
+  });
+
+  logoutBtn.addEventListener("click", function () {
+    currentKey = "";
+    remoteBookings = [];
+    adminKeyInput.value = "";
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+    setAuthorized(false);
+    adminKeyInput.focus();
+  });
 
   clearBtn.addEventListener("click", function () {
-    if (getBookings().length === 0) return;
-    if (window.confirm("Удалить весь список броней из этого браузера?")) {
-      try { localStorage.removeItem(KEY); } catch (e) {}
+    if (ProKatun.localBookings().length === 0) return;
+    if (window.confirm("Удалить локальные записи из этого браузера? Общая база в Google-таблице не изменится.")) {
+      ProKatun.clearLocalBookings();
       render();
     }
   });
 
-  render();
-
-  // Подгружаем общие брони из таблицы и обновляем сетку.
-  loadRemoteBookings(function () { render(); });
+  prevBtn.addEventListener("click", function () { monday = addDays(monday, -7); render(); });
+  nextBtn.addEventListener("click", function () { monday = addDays(monday, 7); render(); });
 
   window.addEventListener("storage", function (event) {
-    if (event.key === KEY || event.key === REMOTE_CACHE_KEY) render();
+    if (event.key === "alligator_bookings") render();
   });
+
+  var saved = "";
+  try { saved = sessionStorage.getItem(SESSION_KEY) || ""; } catch (e) {}
+  if (saved) {
+    load(saved);
+  } else {
+    setAuthorized(false);
+  }
 })();
 </script>
 </body>

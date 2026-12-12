@@ -2,14 +2,8 @@
 (function () {
   "use strict";
 
-  // ── Константы Google-таблицы (общие брони) ────────────────────
-  // Заявка пишется в таблицу (Apps Script web app), «шахматка» и
-  // блокировка слотов читают таблицу через Google Visualization API
-  // (JSONP, без CORS). Если таблица недоступна — работает местный список.
-  var SHEET_ID = "1V8T-P1JABriGhmPPQyga0kWSd7qdAVkS1vkUTdfZFZk";
-  var SHEET_WEB_APP = "https://script.google.com/macros/s/AKfycbzOj7bxOQujUGA87pmKrDLIPhgUU82TDg80t8Jn4H3kqzj0xvCdkxjnfLLxcMKDDbzh/exec";
-  var SHEET_TOKEN = "prokatun-booking-v1";
-  var REMOTE_CACHE_KEY = "alligator_bookings_remote";
+  // Общие брони и занятые слоты обслуживает bookings.js: публично
+  // доступны только дата и время, персональные данные не выдаются.
 
   var header = document.getElementById("header");
   var menuToggle = document.getElementById("menuToggle");
@@ -54,6 +48,8 @@
   // Booking form
   var form = document.getElementById("booking");
   var statusBox = document.getElementById("formStatus");
+  var dateField = document.getElementById("f-date");
+  if (dateField) dateField.min = ProKatun.todayISO();
 
   function setFieldState(input, invalid) {
     var field = input.closest(".field");
@@ -74,7 +70,7 @@
     else { setFieldState(phone, false); }
 
     var date = form.elements.date;
-    if (!date.value) { setFieldState(date, true); valid = false; }
+    if (!date.value || date.value < ProKatun.todayISO()) { setFieldState(date, true); valid = false; }
     else { setFieldState(date, false); }
 
     var time = form.elements.time;
@@ -117,9 +113,9 @@
     var messageText = form.elements.message.value.trim();
 
     // Защита от двойной брони: слот (дата + время) занят — отменяем отправку.
-    if (rawDate && timeKey && isSlotBusy(rawDate, timeKey)) {
+    if (rawDate && timeKey && ProKatun.isSlotBusy(rawDate, timeKey)) {
       statusBox.className = "form-status ok";
-      statusBox.innerHTML = "Этот слот уже занят: " + escapeHtml(dateLabel) + ", " + escapeHtml(timeText) + ". Выберите другую дату или время";
+      statusBox.innerHTML = "Этот слот уже занят: " + escapeHtml(dateLabel) + ", " + escapeHtml(timeText.replace(" (занято)", "")) + ". Выберите другую дату или время";
       return;
     }
 
@@ -139,16 +135,17 @@
     if (botcheck && botcheck.checked) payload.botcheck = botcheck.checked;
 
     // Дублируем заявку в Google-таблицу (общая база броней): даже если
-    // письмо не уйдёт — бронь сохранится в таблице.
+    // письмо не уйдёт — бронь сохранится в таблице. Имена и телефоны
+    // в публичный ответ не попадают.
     var tourVal = form.elements.tour ? form.elements.tour.value : "";
-    sendToSheet({
-      token: SHEET_TOKEN,
+    ProKatun.sendBooking({
       name: form.elements.name.value.trim(),
-      date: dateLabel,
-      time: timeText,
+      dateISO: rawDate,
+      timeKey: timeKey,
       tariff: tourVal,
       phone: form.elements.phone.value.trim(),
-      comment: messageText
+      comment: messageText,
+      botcheck: !!(botcheck && botcheck.checked)
     });
 
     var submitBtn = form.querySelector("button[type=submit]");
@@ -171,7 +168,7 @@
         if (guestsVal) summaryParts.push(guestsVal + " чел.");
         var summary = summaryParts.length ? summaryParts.join(" · ") : "";
 
-        saveBooking({
+        ProKatun.saveLocalBooking({
           name: form.elements.name.value.trim(),
           phone: form.elements.phone.value.trim(),
           dateISO: rawDate,
@@ -185,7 +182,7 @@
         });
         statusBox.innerHTML = "Спасибо, " + escapeHtml(form.elements.name.value.trim()) + "! Заявка отправлена." +
           (summary ? "<br><b>Ваша бронь:</b> " + escapeHtml(summary) : "") +
-          " Мы свяжемся с вами для подтверждения. Если письмо не придёт в течение часа, позвоните нам или напишите";
+          " Мы свяжемся с вами для подтверждения. Если письмо не придёт в течение часа, позвоните нам или напишите на почту.";
       } else {
         statusBox.innerHTML = "Не удалось отправить заявку. Попробуйте ещё раз; если ошибка повторится, позвоните нам";
       }
@@ -226,10 +223,8 @@
       var dateISO = dateInput.value;
       var busy = [];
       if (dateISO) {
-        getAllBookings().forEach(function (b) {
-          var bDate = bookingISODate(b);
-          var bTime = b.timeKey || b.time || "";
-          if (bDate === dateISO && bTime && busy.indexOf(bTime) === -1) busy.push(bTime);
+        ProKatun.getBusy().forEach(function (b) {
+          if (b.date === dateISO && b.time && busy.indexOf(b.time) === -1) busy.push(b.time);
         });
       }
       timeSelect.innerHTML = "";
@@ -247,10 +242,10 @@
 
     dateInput.addEventListener("change", function () {
       refreshSlots();
-      loadRemoteBookings(refreshSlots);
+      ProKatun.loadBusy(refreshSlots);
     });
     refreshSlots();
-    loadRemoteBookings(refreshSlots);
+    ProKatun.loadBusy(refreshSlots);
   })();
 
 // Кнопка «наверх»: показывается после прокрутки, ведёт к началу страницы.
@@ -280,10 +275,8 @@
 
     function refresh() {
       var busy = {};
-      getAllBookings().forEach(function (b) {
-        var bd = bookingISODate(b);
-        var bt = b.timeKey || b.time || "";
-        if (bd && bt) busy[bd + "|" + bt] = true;
+      ProKatun.getBusy().forEach(function (b) {
+        if (b.date && b.time) busy[b.date + "|" + b.time] = true;
       });
 
       var today = new Date();
@@ -308,9 +301,9 @@
     }
 
     refresh();
-    loadRemoteBookings(refresh);
+    ProKatun.loadBusy(refresh);
     window.addEventListener("storage", function (event) {
-      if (event.key === "alligator_bookings" || event.key === REMOTE_CACHE_KEY) refresh();
+      if (event.key === "alligator_bookings") refresh();
     });
   })();
 
@@ -353,173 +346,7 @@
     return div.innerHTML;
   }
 
-  // ── Общие брони через Google-таблицу ──────────────────────────
-  function getCachedRemote() {
-    try {
-      var raw = localStorage.getItem(REMOTE_CACHE_KEY);
-      if (!raw) return [];
-      var parsed = JSON.parse(raw);
-      return Object.prototype.toString.call(parsed) === "[object Array]" ? parsed : [];
-    } catch (e) { return []; }
-  }
-
-  function setCachedRemote(list) {
-    try { localStorage.setItem(REMOTE_CACHE_KEY, JSON.stringify(list)); } catch (e) {}
-  }
-
-  // Строки таблицы (Имя, Дата, Время, Тариф, Телефон, Комментарий) → брони.
-  function rowsToBookings(rows) {
-    function cellText(c) {
-      if (!c || c.v == null) return "";
-      return typeof c.v === "string" ? c.v : String(c.v);
-    }
-    // Google может сохранить «09:00» как дату-время: "Date(1899,11,30,9,0,0)".
-    function gvizDateParts(s) {
-      var m = /^Date\((\d+),(\d+),(\d+),(\d+),(\d+)/.exec(s);
-      return m ? { y: +m[1], mo: +m[2], d: +m[3], h: +m[4], mi: +m[5] } : null;
-    }
-    function timeKey(s) {
-      var p = gvizDateParts(s);
-      if (!p) return s;
-      return String(p.h).padStart(2, "0") + ":" + String(p.mi).padStart(2, "0");
-    }
-    function dateISO(s) {
-      var p = gvizDateParts(s);
-      if (!p) return s;
-      if (p.y === 1899 && p.mo === 11 && p.d === 30) return ""; // только время
-      return p.y + "-" + String(p.mo + 1).padStart(2, "0") + "-" + String(p.d).padStart(2, "0");
-    }
-
-    var out = [];
-    rows.forEach(function (r) {
-      var cells = (r && r.c) || [];
-      var name = cellText(cells[0]).trim();
-      var date = dateISO(cellText(cells[1])).trim();
-      var time = timeKey(cellText(cells[2])).trim();
-      if (!name && !date && !time) return;
-      out.push({
-        name: name,
-        date: date,
-        timeKey: time,
-        time: time,
-        tour: cellText(cells[3]),
-        phone: cellText(cells[4]),
-        message: cellText(cells[5])
-      });
-    });
-    return out;
-  }
-
-  // Загрузка всех броней из Google-таблицы (JSONP, без CORS).
-  function loadRemoteBookings(callback) {
-    callback = callback || function () {};
-    var url = "https://docs.google.com/spreadsheets/d/" + SHEET_ID + "/gviz/tq?tqx=out:json&t=" + Date.now();
-    var s = document.createElement("script");
-    s.async = true;
-
-    function cleanup() {
-      window.clearTimeout(timer);
-      if (s.parentNode) s.parentNode.removeChild(s);
-      try { delete window.google.visualization.Query.setResponse; } catch (e) {}
-    }
-
-    var timer = window.setTimeout(function () { cleanup(); callback([]); }, 8000);
-
-    window.google = window.google || {};
-    window.google.visualization = window.google.visualization || {};
-    window.google.visualization.Query = window.google.visualization.Query || {};
-    window.google.visualization.Query.setResponse = function (resp) {
-      var rows = [];
-      try {
-        if (resp && resp.status === "ok" && resp.table && resp.table.rows) {
-          rows = resp.table.rows;
-        }
-      } catch (e) {}
-      cleanup();
-      callback(rowsToBookings(rows));
-    };
-    s.onerror = function () { cleanup(); callback([]); };
-    s.src = url;
-    document.head.appendChild(s);
-  }
-
-  // Все брони: локальный список + общие из таблицы (кэш).
-  function getAllBookings() {
-    return getBookings().concat(getCachedRemote());
-  }
-
-  // Запись брони в Google-таблицу (web app, token). Ошибка некритична:
-  // письмо на почту всё равно уходит через Web3Forms.
-  function sendToSheet(data) {
-    try {
-      fetch(SHEET_WEB_APP, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(data)
-      }).catch(function () {});
-    } catch (e) {}
-  }
-
-  // Чтение броней из localStorage (общий ключ со страницей броней).
-  function getBookings() {
-    try {
-      var raw = localStorage.getItem("alligator_bookings");
-      if (!raw) return [];
-      var parsed = JSON.parse(raw);
-      return Object.prototype.toString.call(parsed) === "[object Array]" ? parsed : [];
-    } catch (e) {
-      return [];
-    }
-  }
-
-  // Нормализует дату брони к YYYY-MM-DD (ISO или русская дата).
-  function bookingISODate(b) {
-    if (b.dateISO) return b.dateISO;
-    if (!b.date) return "";
-    var ru = /^(\d{1,2})\s+([а-яё]+)\s+(\d{4})/i.exec(String(b.date).trim());
-    if (!ru) return b.date;
-    var months = {
-      "января":0,"февраля":1,"марта":2,"апреля":3,"мая":4,"июня":5,
-      "июля":6,"августа":7,"сентября":8,"октября":9,"ноября":10,"декабря":11
-    };
-    var m = months[ru[2].toLowerCase()];
-    if (m === undefined) return b.date;
-    var dd = new Date(Number(ru[3]), m, Number(ru[1]));
-    if (isNaN(dd.getTime())) return b.date;
-    return dd.getFullYear() + "-" + String(dd.getMonth() + 1).padStart(2, "0") + "-" + String(dd.getDate()).padStart(2, "0");
-  }
-
-  // Занят ли слот (дата в формате YYYY-MM-DD + ключ времени), с учётом старых записей.
-  function isSlotBusy(dateISO, timeKey) {
-    var list = getAllBookings();
-    for (var i = 0; i < list.length; i++) {
-      var b = list[i];
-      var bDate = bookingISODate(b);
-      var bTime = b.timeKey || b.time || "";
-      if (bDate === dateISO && bTime === timeKey) return true;
-    }
-    return false;
-  }
-
-  // Сохранение брони в localStorage: страница «Брони» (brony.html) читает
-  // тот же ключ и показывает список. Данные остаются в браузере, где
-  // была отправлена заявка.
-  function saveBooking(booking) {
-    try {
-      var key = "alligator_bookings";
-      var list = [];
-      var raw = localStorage.getItem(key);
-      if (raw) {
-        var parsed = JSON.parse(raw);
-        if (Object.prototype.toString.call(parsed) === "[object Array]") list = parsed;
-      }
-      list.unshift(booking);
-      localStorage.setItem(key, JSON.stringify(list));
-    } catch (e) {
-      // localStorage может быть недоступен (приватный режим и т.п.) —
-      // отправка на Web3Forms при этом всё равно работает.
-    }
-  }
+  // Общие брони, кэш и занятые слоты — в bookings.js.
 
   // Форма «Оставить отзыв»: отправка на Web3Forms (письмо владельцу),
   // публикация — после модерации вручную.
