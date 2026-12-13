@@ -140,10 +140,14 @@
     align-items: center;
     text-align: left;
   }
-  .hero-copy { max-width: 620px; }
-  .hero-copy .hero-sub { margin-left: 0; margin-right: 0; }
+  .hero-copy {
+    max-width: 620px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .hero-copy .hero-sub { margin-left: auto; margin-right: auto; }
   .hero--split .hero-actions,
-  .hero--split .stat-strip { justify-content: flex-start; }
+  .hero--split .stat-strip { justify-content: center; }
   .hero-photo {
     margin: 0;
     position: relative;
