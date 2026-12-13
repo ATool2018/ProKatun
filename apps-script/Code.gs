@@ -51,7 +51,7 @@ var DEFAULT_SETTINGS = {
       price: 4500,
       unit: "за человека",
       description: "Закатный рейс или прогулка по воде с остановками — самый популярный формат.",
-      features: ["До 6 человек", "Закат или дневной выезд", "Горячий чай в термосе", "Остановка для фото"],
+      features: ["До 4 человек", "Закат или дневной выезд", "Горячий чай в термосе", "Остановка для фото"],
       featured: true
     },
     {
@@ -60,7 +60,7 @@ var DEFAULT_SETTINGS = {
       price: 6500,
       unit: "за человека",
       description: "Выход к островам с высадкой и пикником — полноценное приключение.",
-      features: ["До 6 человек", "Высадка на острове", "Пикник-бокс", "Горячий чай в термосе"],
+      features: ["До 4 человек", "Высадка на острове", "Пикник-бокс", "Горячий чай в термосе"],
       featured: false
     }
   ],
@@ -204,7 +204,26 @@ function getSettings() {
   }
   if (!stored) return cloneJson(DEFAULT_SETTINGS);
   var result = validateSettings(stored);
-  return result.ok ? result.settings : cloneJson(DEFAULT_SETTINGS);
+  if (!result.ok) return cloneJson(DEFAULT_SETTINGS);
+  return migrateSettings(result.settings);
+}
+
+// Одноразовая миграция старых настроек: вместимость изменилась с 6 на 4.
+function migrateSettings(settings) {
+  var changed = false;
+  (settings.prices || []).forEach(function (price) {
+    if (!Array.isArray(price.features)) return;
+    price.features = price.features.map(function (feature) {
+      if (String(feature).trim() === "До 6 человек") {
+        changed = true;
+        return "До 4 человек";
+      }
+      return feature;
+    });
+  });
+  if (!changed) return settings;
+  var saved = saveSettings(settings);
+  return saved.ok ? saved.settings : settings;
 }
 
 function saveSettings(input) {
