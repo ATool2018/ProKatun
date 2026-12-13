@@ -156,6 +156,7 @@
         <a href="index.html">Alligator Boat</a>
       </span>
       <span class="actions">
+        <a class="btn btn-ghost" id="settingsLink" href="admin.html" style="display:none;">Настройки</a>
         <button class="btn btn-ghost" id="refreshBtn" type="button" style="display:none;">Обновить</button>
         <button class="btn btn-ghost" id="logoutBtn" type="button" style="display:none;">Выйти</button>
         <button class="btn btn-ghost" id="clearBtn" type="button" style="display:none;">Очистить локальные</button>
@@ -214,7 +215,7 @@
   "use strict";
 
   var SESSION_KEY = "prokatun_admin_key";
-  var TIME_SLOTS = ["09:00", "11:00", "13:00", "15:00", "17:00", "19:00", "21:00"];
+  var currentSlots = ProKatun.getSettings().timeSlots;
 
   var gridHead = document.getElementById("gridHead");
   var gridBody = document.getElementById("gridBody");
@@ -232,6 +233,7 @@
   var appBox = document.getElementById("bookingsApp");
   var refreshBtn = document.getElementById("refreshBtn");
   var logoutBtn = document.getElementById("logoutBtn");
+  var settingsLink = document.getElementById("settingsLink");
 
   var monday = startOfWeek(new Date());
   var remoteBookings = [];
@@ -272,6 +274,23 @@
     return remoteBookings.concat(localBookings());
   }
 
+  // Настроенные слоты + старые записи на слоты, которых уже нет в настройках.
+  function getTimeSlots() {
+    var values = currentSlots.map(function (slot) { return slot.value; });
+    var seen = {};
+    values.forEach(function (value) { seen[value] = true; });
+
+    allBookings().forEach(function (b) {
+      if (b.time && !seen[b.time]) {
+        seen[b.time] = true;
+        values.push(b.time);
+      }
+    });
+
+    values.sort();
+    return values;
+  }
+
   function escapeHtml(str) {
     var div = document.createElement("div");
     div.textContent = String(str == null ? "" : str);
@@ -304,7 +323,7 @@
     var bookings = allBookings();
     var rows = "";
 
-    TIME_SLOTS.forEach(function (slot) {
+    getTimeSlots().forEach(function (slot) {
       rows += "<tr><th>" + slot + "</th>";
       for (var i = 0; i < 7; i++) {
         var d = addDays(monday, i);
@@ -347,6 +366,7 @@
   function setAuthorized(on) {
     loginBox.style.display = on ? "none" : "block";
     appBox.style.display = on ? "block" : "none";
+    settingsLink.style.display = on ? "" : "none";
     refreshBtn.style.display = on ? "" : "none";
     logoutBtn.style.display = on ? "" : "none";
     clearBtn.style.display = on ? "" : "none";
@@ -415,6 +435,13 @@
 
   window.addEventListener("storage", function (event) {
     if (event.key === "alligator_bookings") render();
+  });
+
+  ProKatun.loadSettings(function (settings) {
+    if (settings && settings.timeSlots && settings.timeSlots.length) {
+      currentSlots = settings.timeSlots;
+      if (appBox.style.display !== "none") render();
+    }
   });
 
   var saved = "";

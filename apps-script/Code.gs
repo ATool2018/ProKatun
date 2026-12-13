@@ -1,5 +1,5 @@
 /**
- * ProKatun — приём заявок и выдача занятых слотов.
+ * ProKatun — приём заявок, выдача занятых слотов и настройки сайта.
  *
  * Разворачивается как веб-приложение Apps Script, привязанное к таблице броней.
  * Настройка:
@@ -7,17 +7,93 @@
  *   2. Развернуть как веб-приложение: Execute as «Me», Who has access «Anyone».
  *   3. При обновлении кода: Manage deployments → Edit → New version → Deploy.
  *
- * Публично доступны только занятые слоты (дата + время) — без имён и телефонов.
- * Полный список отдаётся только по ключу ADMIN_KEY (страница brony.html).
+ * Публично доступны только занятые слоты (дата + время) и настройки
+ * цен/времени/фото — без имён и телефонов. Полный список броней и
+ * сохранение настроек — только по ключу ADMIN_KEY.
  */
 
 var SHEET_ID = "1V8T-P1JABriGhmPPQyga0kWSd7qdAVkS1vkUTdfZFZk";
 var BOOKING_TOKEN = "prokatun-booking-v1";
+var SETTINGS_SHEET = "Настройки";
 var SHEET_TZ = "";
+var SPREADSHEET = null;
+
+var LIMITS = {
+  prices: 12,
+  slots: 24,
+  gallery: 24,
+  name: 60,
+  duration: 40,
+  unit: 30,
+  description: 300,
+  feature: 120,
+  features: 12,
+  alt: 160,
+  caption: 80,
+  url: 1000,
+  label: 40
+};
+
+var DEFAULT_SETTINGS = {
+  prices: [
+    {
+      name: "Экспресс",
+      duration: "30 минут",
+      price: 2500,
+      unit: "за человека",
+      description: "Размяться и почувствовать скорость: быстрый выезд вдоль берега.",
+      features: ["До 4 человек", "Жилеты и инструктаж", "Фото-пауза по пути"],
+      featured: false
+    },
+    {
+      name: "Стандарт",
+      duration: "60 минут",
+      price: 4500,
+      unit: "за человека",
+      description: "Закатный рейс или прогулка по воде с остановками — самый популярный формат.",
+      features: ["До 6 человек", "Закат или дневной выезд", "Горячий чай в термосе", "Остановка для фото"],
+      featured: true
+    },
+    {
+      name: "Прайм",
+      duration: "90 минут",
+      price: 6500,
+      unit: "за человека",
+      description: "Выход к островам с высадкой и пикником — полноценное приключение.",
+      features: ["До 6 человек", "Высадка на острове", "Пикник-бокс", "Горячий чай в термосе"],
+      featured: false
+    }
+  ],
+  timeSlots: [
+    { value: "09:00", label: "09:00 — утро" },
+    { value: "11:00", label: "11:00" },
+    { value: "13:00", label: "13:00" },
+    { value: "15:00", label: "15:00" },
+    { value: "17:00", label: "17:00" },
+    { value: "19:00", label: "19:00 — закат" },
+    { value: "21:00", label: "21:00 — закат" }
+  ],
+  gallery: [
+    { src: "img/katun-valley.jpg", alt: "Долина реки Катунь осенью", caption: "Катунь осенью" },
+    { src: "img/boat-bow.jpg", alt: "Вид на Катунь с носа аэролодки", caption: "С носа лодки" },
+    { src: "img/katun-river.jpg", alt: "Река Катунь среди осенних гор", caption: "Долина Катуни" },
+    { src: "img/katun-rapids.jpg", alt: "Перекаты и пороги на Катуни", caption: "Перекаты" },
+    { src: "img/katun-shore.jpg", alt: "Каменный берег Катуни", caption: "Каменный берег" },
+    { src: "img/guest-lifevest.jpg", alt: "Гость в спасательном жилете на борту", caption: "Гость на борту" }
+  ]
+};
 
 function doPost(e) {
   try {
     var data = JSON.parse(e.postData.contents);
+
+    if (data.action === "saveSettings") {
+      if (!adminKeyMatches(data.key)) {
+        return jsonResponse({ ok: false, error: "forbidden" });
+      }
+      return jsonResponse(saveSettings(data.settings));
+    }
+
     if (String(data.token) !== BOOKING_TOKEN || data.botcheck) {
       return jsonResponse({ ok: false, error: "forbidden" });
     }
@@ -68,11 +144,15 @@ function doGet(e) {
       } else {
         result = { ok: true, busy: readBusy(getSheet()) };
       }
-    } else if (action === "bookings") {
+    } else if (action === "settings") {
+      result = { ok: true, settings: getSettings() };
+    } else if (action === "bookings" || action === "adminSettings") {
       if (!adminKeyMatches(params.key)) {
         result = { ok: false, error: "forbidden" };
-      } else {
+      } else if (action === "bookings") {
         result = { ok: true, bookings: readBookings(getSheet()) };
+      } else {
+        result = { ok: true, settings: getSettings() };
       }
     } else {
       result = { ok: true };
@@ -84,12 +164,177 @@ function doGet(e) {
   return jsonpResponse(result, callback);
 }
 
+function getSpreadsheet() {
+  if (!SPREADSHEET) {
+    SPREADSHEET = SHEET_ID
+      ? SpreadsheetApp.openById(SHEET_ID)
+      : SpreadsheetApp.getActiveSpreadsheet();
+    SHEET_TZ = SPREADSHEET.getSpreadsheetTimeZone();
+  }
+  return SPREADSHEET;
+}
+
 function getSheet() {
-  var ss = SHEET_ID
-    ? SpreadsheetApp.openById(SHEET_ID)
-    : SpreadsheetApp.getActiveSpreadsheet();
-  SHEET_TZ = ss.getSpreadsheetTimeZone();
-  return ss.getSheets()[0];
+  var sheets = getSpreadsheet().getSheets();
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].getName() !== SETTINGS_SHEET) return sheets[i];
+  }
+  throw new Error("booking sheet not found");
+}
+
+function getSettingsSheet() {
+  var ss = getSpreadsheet();
+  var sheet = ss.getSheetByName(SETTINGS_SHEET);
+  if (!sheet) {
+    sheet = ss.insertSheet(SETTINGS_SHEET);
+    sheet.getRange("A1").setValue(JSON.stringify(DEFAULT_SETTINGS));
+    sheet.hideSheet();
+    SpreadsheetApp.flush();
+  }
+  return sheet;
+}
+
+function getSettings() {
+  var stored = null;
+  try {
+    var raw = getSettingsSheet().getRange("A1").getValue();
+    if (raw) stored = JSON.parse(raw);
+  } catch (e) {
+    stored = null;
+  }
+  if (!stored) return cloneJson(DEFAULT_SETTINGS);
+  var result = validateSettings(stored);
+  return result.ok ? result.settings : cloneJson(DEFAULT_SETTINGS);
+}
+
+function saveSettings(input) {
+  var result = validateSettings(input);
+  if (!result.ok) {
+    return { ok: false, error: result.error || "invalid_settings" };
+  }
+  var sheet = getSettingsSheet();
+  sheet.getRange("A1").setValue(JSON.stringify(result.settings));
+  SpreadsheetApp.flush();
+  return { ok: true, settings: result.settings };
+}
+
+function validateSettings(input) {
+  if (!input || typeof input !== "object") {
+    return { ok: false, error: "invalid_settings" };
+  }
+
+  var prices = validatePrices(input.prices);
+  if (!prices.ok) return prices;
+
+  var timeSlots = validateTimeSlots(input.timeSlots);
+  if (!timeSlots.ok) return timeSlots;
+
+  var gallery = validateGallery(input.gallery);
+  if (!gallery.ok) return gallery;
+
+  return {
+    ok: true,
+    settings: {
+      prices: prices.value,
+      timeSlots: timeSlots.value,
+      gallery: gallery.value
+    }
+  };
+}
+
+function validatePrices(input) {
+  if (!Array.isArray(input) || !input.length || input.length > LIMITS.prices) {
+    return { ok: false, error: "invalid_prices" };
+  }
+  var out = [];
+  var seen = {};
+  for (var i = 0; i < input.length; i++) {
+    var item = input[i] || {};
+    var name = clean(item.name, LIMITS.name);
+    var duration = clean(item.duration, LIMITS.duration);
+    var unit = clean(item.unit, LIMITS.unit) || "за человека";
+    var price = Number(item.price);
+    if (!name || !duration || !isFinite(price) || price < 0 || price > 1000000) {
+      return { ok: false, error: "invalid_prices" };
+    }
+    var key = name.toLowerCase() + "|" + duration.toLowerCase();
+    if (seen[key]) return { ok: false, error: "duplicate_price" };
+    seen[key] = true;
+
+    var features = [];
+    if (Array.isArray(item.features)) {
+      for (var f = 0; f < item.features.length && features.length < LIMITS.features; f++) {
+        var feature = clean(item.features[f], LIMITS.feature);
+        if (feature) features.push(feature);
+      }
+    }
+
+    out.push({
+      name: name,
+      duration: duration,
+      price: Math.round(price),
+      unit: unit,
+      description: clean(item.description, LIMITS.description),
+      features: features,
+      featured: Boolean(item.featured)
+    });
+  }
+  return { ok: true, value: out };
+}
+
+function validateTimeSlots(input) {
+  if (!Array.isArray(input) || !input.length || input.length > LIMITS.slots) {
+    return { ok: false, error: "invalid_slots" };
+  }
+  var out = [];
+  var seen = {};
+  for (var i = 0; i < input.length; i++) {
+    var item = input[i] || {};
+    var value = normalizeTime(item.value);
+    if (!isValidClock(value)) {
+      return { ok: false, error: "invalid_slots" };
+    }
+    if (seen[value]) return { ok: false, error: "duplicate_slot" };
+    seen[value] = true;
+    out.push({
+      value: value,
+      label: clean(item.label, LIMITS.label) || value
+    });
+  }
+  out.sort(function (a, b) { return a.value < b.value ? -1 : a.value > b.value ? 1 : 0; });
+  return { ok: true, value: out };
+}
+
+function validateGallery(input) {
+  if (!Array.isArray(input) || input.length > LIMITS.gallery) {
+    return { ok: false, error: "invalid_gallery" };
+  }
+  var out = [];
+  for (var i = 0; i < input.length; i++) {
+    var item = input[i] || {};
+    var src = String(item.src == null ? "" : item.src).trim().slice(0, LIMITS.url);
+    if (!isSafeImageUrl(src)) {
+      return { ok: false, error: "invalid_gallery" };
+    }
+    out.push({
+      src: src,
+      alt: clean(item.alt, LIMITS.alt) || "Фото прогулки",
+      caption: clean(item.caption, LIMITS.caption)
+    });
+  }
+  return { ok: true, value: out };
+}
+
+function isSafeImageUrl(url) {
+  return /^https?:\/\/[^\s]+$/i.test(url) || /^img\/[A-Za-z0-9._\-\/]+$/.test(url);
+}
+
+function isValidClock(value) {
+  if (!/^\d{2}:\d{2}$/.test(value)) return false;
+  var parts = value.split(":");
+  var h = Number(parts[0]);
+  var m = Number(parts[1]);
+  return h >= 0 && h <= 23 && m >= 0 && m <= 59;
 }
 
 function isBusy(sheet, date, time) {
@@ -194,6 +439,10 @@ function clean(value, maxLength) {
 function pad2(n) {
   n = String(n);
   return n.length < 2 ? "0" + n : n;
+}
+
+function cloneJson(value) {
+  return JSON.parse(JSON.stringify(value));
 }
 
 function jsonResponse(obj) {

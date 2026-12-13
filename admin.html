@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Настройки — Прогулки на аэролодке Alligator</title>
+<meta name="description" content="Настройки сайта: цены, время прогулок и фотографии">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg-deep: #06131f;
+    --bg-card: #0c2033;
+    --bg-soft: #0f2a40;
+    --line: #1d3a52;
+    --text: #e9f2f8;
+    --muted: #9cb2c3;
+    --accent: #ff8a2a;
+    --danger: #ff9d8a;
+    --ok: #7fd6e6;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg-deep);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  .container { width: min(1100px, 94%); margin: 0 auto; }
+
+  header {
+    padding: 2rem 0 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 800; font-size: 1.1rem; color: var(--text); }
+  .brand a { color: var(--text); text-decoration: none; }
+  .brand a:hover { color: var(--accent); }
+  header .actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+
+  h1 { font-size: 1.9rem; margin: 1.6rem 0 0.4rem; }
+  .sub { color: var(--muted); margin-bottom: 1.4rem; }
+
+  .btn {
+    display: inline-block;
+    background: var(--accent);
+    color: #12161a;
+    font-weight: 700;
+    font-size: 0.95rem;
+    padding: 0.6rem 1.3rem;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.2s ease, opacity 0.2s ease;
+  }
+  .btn:hover { background: #ff9d45; }
+  .btn:disabled { opacity: 0.55; cursor: default; }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--line);
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); background: transparent; }
+  .btn-small { padding: 0.35rem 0.8rem; font-size: 0.82rem; }
+  .btn-danger { color: var(--danger); border-color: rgba(255,157,138,0.4); }
+  .btn-danger:hover { color: #fff; background: rgba(255,157,138,0.15); border-color: var(--danger); }
+
+  .login {
+    max-width: 420px;
+    margin: 1.4rem 0 2rem;
+    padding: 1.4rem;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .login p { color: var(--muted); font-size: 0.92rem; margin-bottom: 1rem; }
+  .login form { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+  .login input {
+    flex: 1 1 180px;
+    min-width: 0;
+    background: var(--bg-deep);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0.6rem 1rem;
+    font-size: 0.95rem;
+  }
+  .login input:focus { outline: 2px solid rgba(255,138,42,0.35); outline-offset: 1px; }
+  .login-error { color: var(--danger); font-size: 0.9rem; margin-top: 0.8rem; min-height: 1.2em; }
+
+  .panel {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 1.2rem;
+    margin-bottom: 1.2rem;
+  }
+  .panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+  .panel-head h2 { font-size: 1.2rem; }
+  .hint { color: var(--muted); font-size: 0.86rem; margin-top: 0.7rem; }
+
+  .item {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 0.9rem;
+    margin-bottom: 0.8rem;
+    background: rgba(6,19,31,0.35);
+  }
+  .item-head {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.7rem;
+  }
+  .item-head b { font-size: 0.95rem; color: var(--muted); }
+  .item-actions { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+
+  label { display: block; color: var(--muted); font-size: 0.84rem; margin-bottom: 0.55rem; }
+  input, textarea {
+    display: block;
+    width: 100%;
+    margin-top: 0.25rem;
+    background: var(--bg-deep);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 0.55rem 0.7rem;
+    font: inherit;
+    font-size: 0.92rem;
+  }
+  input:focus, textarea:focus { outline: 2px solid rgba(255,138,42,0.35); outline-offset: 1px; }
+  textarea { resize: vertical; min-height: 2.6rem; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+  .check { display: flex; align-items: center; gap: 0.5rem; color: var(--text); font-size: 0.9rem; }
+  .check input { width: auto; margin: 0; }
+
+  .slot-row { display: grid; grid-template-columns: 150px 1fr auto; gap: 0.7rem; align-items: end; }
+  .slot-row label { margin-bottom: 0; }
+  .slot-actions { display: flex; gap: 0.35rem; padding-bottom: 0.1rem; }
+
+  .photo-item { display: grid; grid-template-columns: 140px 1fr; gap: 0.9rem; align-items: start; }
+  .thumb {
+    width: 140px;
+    height: 92px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--bg-soft);
+    display: block;
+  }
+  .thumb.hidden { display: none; }
+  .photo-actions { display: flex; gap: 0.35rem; margin-top: 0.5rem; flex-wrap: wrap; }
+
+  .status {
+    min-height: 1.5rem;
+    margin: 0.4rem 0 1.6rem;
+    font-size: 0.92rem;
+    color: var(--muted);
+  }
+  .status.ok { color: var(--ok); }
+  .status.error { color: var(--danger); }
+
+  footer { border-top: 1px solid var(--line); margin-top: 1.4rem; padding: 1.4rem 0 2rem; color: var(--muted); font-size: 0.9rem; }
+
+  @media (max-width: 700px) {
+    .grid2 { grid-template-columns: 1fr; }
+    .slot-row { grid-template-columns: 1fr; }
+    .photo-item { grid-template-columns: 1fr; }
+    .thumb { width: 100%; height: 160px; }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="brand">
+        <svg width="22" height="22" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M20 3C11 3 5 9 5 18v7c0 6 5 10 15 10s15-4 15-10v-7C35 9 29 3 20 3Z" fill="#0f2a40" stroke="#ff8a2a" stroke-width="2"/><circle cx="20" cy="24" r="5" fill="#ff8a2a"/></svg>
+        <a href="index.html">Alligator Boat</a>
+      </span>
+      <span class="actions">
+        <a class="btn btn-ghost" href="brony.html">← Брони</a>
+        <button class="btn btn-ghost" id="reloadBtn" type="button" style="display:none;">Обновить</button>
+        <button class="btn" id="saveBtn" type="button" style="display:none;">Сохранить</button>
+        <button class="btn btn-ghost" id="logoutBtn" type="button" style="display:none;">Выйти</button>
+      </span>
+    </header>
+
+    <main>
+      <h1>Настройки сайта</h1>
+      <p class="sub">Цены, время прогулок и фотографии. После сохранения изменения появятся на главной странице.</p>
+
+      <div class="login" id="loginBox" style="display:none;">
+        <p>Введите пароль владельца. Он же используется для страницы броней.</p>
+        <form id="loginForm">
+          <input id="adminKey" type="password" autocomplete="current-password" placeholder="Пароль" aria-label="Пароль владельца">
+          <button class="btn" type="submit">Открыть</button>
+        </form>
+        <div class="login-error" id="loginError" role="alert" aria-live="polite"></div>
+      </div>
+
+      <div id="adminApp" style="display:none;">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Тарифы</h2>
+            <button class="btn btn-ghost btn-small" id="addPrice" type="button">+ Добавить тариф</button>
+          </div>
+          <div id="pricesList"></div>
+          <p class="hint">Название и длительность образуют вариант в форме брони. Цена — целое число рублей.</p>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Время прогулок</h2>
+            <button class="btn btn-ghost btn-small" id="addSlot" type="button">+ Добавить слот</button>
+          </div>
+          <div id="slotsList"></div>
+          <p class="hint">Слоты показываются в форме брони и в шахматке. Время сортируется по возрастанию автоматически.</p>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Фотографии</h2>
+            <button class="btn btn-ghost btn-small" id="addPhoto" type="button">+ Добавить фото</button>
+          </div>
+          <div id="galleryList"></div>
+          <p class="hint">Нужна прямая ссылка на изображение. Ссылку Google Диска можно вставить как есть — она преобразуется в прямую. Для Яндекс.Диска нужна прямая ссылка на файл.</p>
+        </section>
+
+        <div class="status" id="statusBox" role="status" aria-live="polite"></div>
+      </div>
+    </main>
+
+    <footer>
+      <span>© 2026 Прогулки на аэролодке Alligator. Республика Алтай.</span>
+    </footer>
+  </div>
+
+<script src="bookings.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var SESSION_KEY = "prokatun_admin_key";
+  var LIMITS = {
+    prices: 12,
+    slots: 24,
+    gallery: 24,
+    name: 60,
+    duration: 40,
+    unit: 30,
+    description: 300,
+    feature: 120,
+    features: 12,
+    alt: 160,
+    caption: 80,
+    url: 1000,
+    label: 40
+  };
+
+  var loginBox = document.getElementById("loginBox");
+  var loginForm = document.getElementById("loginForm");
+  var adminKeyInput = document.getElementById("adminKey");
+  var loginError = document.getElementById("loginError");
+  var loginSubmit = loginForm.querySelector("button[type=submit]");
+  var appBox = document.getElementById("adminApp");
+  var pricesList = document.getElementById("pricesList");
+  var slotsList = document.getElementById("slotsList");
+  var galleryList = document.getElementById("galleryList");
+  var addPriceBtn = document.getElementById("addPrice");
+  var addSlotBtn = document.getElementById("addSlot");
+  var addPhotoBtn = document.getElementById("addPhoto");
+  var saveBtn = document.getElementById("saveBtn");
+  var reloadBtn = document.getElementById("reloadBtn");
+  var logoutBtn = document.getElementById("logoutBtn");
+  var statusBox = document.getElementById("statusBox");
+
+  var state = {
+    key: "",
+    settings: ProKatun.normalizeSettings(ProKatun.getSettings()),
+    saving: false
+  };
+
+  function clean(value, max) {
+    return String(value == null ? "" : value).replace(/\s+/g, " ").trim().slice(0, max);
+  }
+
+  function setStatus(text, kind) {
+    statusBox.textContent = text;
+    statusBox.className = "status" + (kind ? " " + kind : "");
+    if (text) statusBox.scrollIntoView({ block: "nearest" });
+  }
+
+  function setAuthorized(on) {
+    loginBox.style.display = on ? "none" : "block";
+    appBox.style.display = on ? "block" : "none";
+    saveBtn.style.display = on ? "" : "none";
+    reloadBtn.style.display = on ? "" : "none";
+    logoutBtn.style.display = on ? "" : "none";
+  }
+
+  function setBusy(busy) {
+    state.saving = busy;
+    saveBtn.disabled = busy;
+    reloadBtn.disabled = busy;
+    addPriceBtn.disabled = busy;
+    addSlotBtn.disabled = busy;
+    addPhotoBtn.disabled = busy;
+    saveBtn.textContent = busy ? "Сохраняем…" : "Сохранить";
+  }
+
+  function makeInput(field, value, options) {
+    options = options || {};
+    var input = document.createElement(options.textarea ? "textarea" : "input");
+    if (!options.textarea && options.type) input.type = options.type;
+    if (options.type === "number") {
+      input.min = "0";
+      input.max = "1000000";
+      input.step = "1";
+    }
+    if (options.type === "time") input.step = "60";
+    if (options.maxlength) input.maxLength = options.maxlength;
+    if (options.rows) input.rows = options.rows;
+    if (options.placeholder) input.placeholder = options.placeholder;
+    input.setAttribute("data-field", field);
+    input.value = value == null ? "" : value;
+    return input;
+  }
+
+  function wrapLabel(text, input) {
+    var label = document.createElement("label");
+    label.appendChild(document.createTextNode(text));
+    label.appendChild(input);
+    return label;
+  }
+
+  function itemActions() {
+    var actions = document.createElement("span");
+    actions.className = "item-actions";
+    ["up", "down", "remove"].forEach(function (act) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn btn-ghost btn-small" + (act === "remove" ? " btn-danger" : "");
+      button.setAttribute("data-act", act);
+      button.textContent = act === "up" ? "↑" : act === "down" ? "↓" : "Удалить";
+      button.setAttribute("aria-label", act === "up" ? "Выше" : act === "down" ? "Ниже" : "Удалить");
+      actions.appendChild(button);
+    });
+    return actions;
+  }
+
+  function priceItem(item, index) {
+    var wrap = document.createElement("div");
+    wrap.className = "item price-item";
+    wrap.setAttribute("data-index", index);
+
+    var head = document.createElement("div");
+    head.className = "item-head";
+    var title = document.createElement("b");
+    title.textContent = "Тариф " + (index + 1);
+    head.appendChild(title);
+    head.appendChild(itemActions());
+    wrap.appendChild(head);
+
+    var grid = document.createElement("div");
+    grid.className = "grid2";
+    grid.appendChild(wrapLabel("Название", makeInput("name", item.name, { maxlength: LIMITS.name, placeholder: "Экспресс" })));
+    grid.appendChild(wrapLabel("Длительность", makeInput("duration", item.duration, { maxlength: LIMITS.duration, placeholder: "30 минут" })));
+    grid.appendChild(wrapLabel("Цена, ₽", makeInput("price", item.price, { type: "number" })));
+    grid.appendChild(wrapLabel("Единица", makeInput("unit", item.unit, { maxlength: LIMITS.unit, placeholder: "за человека" })));
+    wrap.appendChild(grid);
+
+    wrap.appendChild(wrapLabel("Описание", makeInput("description", item.description, { textarea: true, rows: 2, maxlength: LIMITS.description })));
+
+    var features = Array.isArray(item.features) ? item.features.join("\n") : "";
+    wrap.appendChild(wrapLabel("Что входит (по одному пункту на строку)", makeInput("features", features, { textarea: true, rows: 4, maxlength: 2000 })));
+
+    var check = document.createElement("label");
+    check.className = "check";
+    var checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = !!item.featured;
+    checkbox.setAttribute("data-field", "featured");
+    check.appendChild(checkbox);
+    check.appendChild(document.createTextNode("Выделить тариф на главной"));
+    wrap.appendChild(check);
+
+    return wrap;
+  }
+
+  function slotItem(item, index) {
+    var wrap = document.createElement("div");
+    wrap.className = "item slot-row";
+    wrap.setAttribute("data-index", index);
+
+    wrap.appendChild(wrapLabel("Время", makeInput("value", item.value, { type: "time" })));
+    wrap.appendChild(wrapLabel("Подпись", makeInput("label", item.label, { maxlength: LIMITS.label, placeholder: "09:00 — утро" })));
+
+    var actions = document.createElement("div");
+    actions.className = "slot-actions";
+    actions.appendChild(itemActions());
+    wrap.appendChild(actions);
+
+    return wrap;
+  }
+
+  function photoItem(item, index) {
+    var wrap = document.createElement("div");
+    wrap.className = "item photo-item";
+    wrap.setAttribute("data-index", index);
+
+    var thumb = document.createElement("img");
+    thumb.className = "thumb";
+    thumb.alt = "";
+    updateThumb(thumb, item.src);
+    wrap.appendChild(thumb);
+
+    var fields = document.createElement("div");
+    var head = document.createElement("div");
+    head.className = "item-head";
+    var title = document.createElement("b");
+    title.textContent = "Фото " + (index + 1);
+    head.appendChild(title);
+    head.appendChild(itemActions());
+    fields.appendChild(head);
+
+    var urlInput = makeInput("src", item.src, { type: "url", maxlength: LIMITS.url, placeholder: "https://…/photo.jpg" });
+    urlInput.addEventListener("input", function () { updateThumb(thumb, urlInput.value); });
+    urlInput.addEventListener("blur", function () {
+      var normalized = ProKatun.normalizeImageUrl(urlInput.value);
+      if (normalized !== urlInput.value) {
+        urlInput.value = normalized;
+        updateThumb(thumb, normalized);
+      }
+    });
+    fields.appendChild(wrapLabel("Ссылка на изображение", urlInput));
+
+    var grid = document.createElement("div");
+    grid.className = "grid2";
+    grid.appendChild(wrapLabel("Alt-текст", makeInput("alt", item.alt, { maxlength: LIMITS.alt, placeholder: "Что на фото" })));
+    grid.appendChild(wrapLabel("Подпись", makeInput("caption", item.caption, { maxlength: LIMITS.caption, placeholder: "Короткая подпись" })));
+    fields.appendChild(grid);
+
+    wrap.appendChild(fields);
+    return wrap;
+  }
+
+  function updateThumb(img, value) {
+    var src = ProKatun.normalizeImageUrl(value);
+    if (!src) {
+      img.classList.add("hidden");
+      img.removeAttribute("src");
+      return;
+    }
+    img.classList.remove("hidden");
+    img.src = src;
+    img.onerror = function () { img.classList.add("hidden"); };
+    img.onload = function () { img.classList.remove("hidden"); };
+  }
+
+  function render() {
+    pricesList.innerHTML = "";
+    state.settings.prices.forEach(function (item, index) {
+      pricesList.appendChild(priceItem(item, index));
+    });
+
+    slotsList.innerHTML = "";
+    state.settings.timeSlots.forEach(function (item, index) {
+      slotsList.appendChild(slotItem(item, index));
+    });
+
+    galleryList.innerHTML = "";
+    state.settings.gallery.forEach(function (item, index) {
+      galleryList.appendChild(photoItem(item, index));
+    });
+  }
+
+  function syncFromDom() {
+    state.settings.prices = Array.prototype.map.call(pricesList.querySelectorAll(".price-item"), function (node) {
+      var features = node.querySelector('[data-field="features"]').value
+        .split("\n")
+        .map(function (line) { return clean(line, 2000); })
+        .filter(Boolean);
+
+      return {
+        name: clean(node.querySelector('[data-field="name"]').value, LIMITS.name),
+        duration: clean(node.querySelector('[data-field="duration"]').value, LIMITS.duration),
+        price: Math.round(Number(node.querySelector('[data-field="price"]').value) || 0),
+        unit: clean(node.querySelector('[data-field="unit"]').value, LIMITS.unit) || "за человека",
+        description: clean(node.querySelector('[data-field="description"]').value, LIMITS.description),
+        features: features,
+        featured: node.querySelector('[data-field="featured"]').checked
+      };
+    });
+
+    state.settings.timeSlots = Array.prototype.map.call(slotsList.querySelectorAll(".slot-row"), function (node) {
+      var value = node.querySelector('[data-field="value"]').value;
+      return {
+        value: value,
+        label: clean(node.querySelector('[data-field="label"]').value, LIMITS.label) || value
+      };
+    });
+
+    state.settings.gallery = Array.prototype.map.call(galleryList.querySelectorAll(".photo-item"), function (node) {
+      return {
+        src: ProKatun.normalizeImageUrl(node.querySelector('[data-field="src"]').value).slice(0, LIMITS.url),
+        alt: clean(node.querySelector('[data-field="alt"]').value, LIMITS.alt) || "Фото прогулки",
+        caption: clean(node.querySelector('[data-field="caption"]').value, LIMITS.caption)
+      };
+    });
+  }
+
+  function validate() {
+    if (!state.settings.prices.length) return "Добавьте хотя бы один тариф.";
+    if (state.settings.prices.length > LIMITS.prices) return "Слишком много тарифов (максимум " + LIMITS.prices + ").";
+    var seenPrices = {};
+    for (var i = 0; i < state.settings.prices.length; i++) {
+      var p = state.settings.prices[i];
+      if (!p.name || !p.duration) return "У тарифа №" + (i + 1) + " не заполнено название или длительность.";
+      if (!isFinite(p.price) || p.price < 0 || p.price > 1000000) return "Цена тарифа №" + (i + 1) + " должна быть числом от 0 до 1 000 000.";
+      var key = p.name.toLowerCase() + "|" + p.duration.toLowerCase();
+      if (seenPrices[key]) return "Названия и длительности тарифов не должны повторяться.";
+      seenPrices[key] = true;
+      if (p.features.length > LIMITS.features) return "У тарифа №" + (i + 1) + " больше " + LIMITS.features + " пунктов.";
+      for (var f = 0; f < p.features.length; f++) {
+        if (p.features[f].length > LIMITS.feature) return "Пункт тарифа №" + (i + 1) + " длиннее " + LIMITS.feature + " символов.";
+      }
+    }
+
+    if (!state.settings.timeSlots.length) return "Добавьте хотя бы один слот времени.";
+    if (state.settings.timeSlots.length > LIMITS.slots) return "Слишком много слотов (максимум " + LIMITS.slots + ").";
+    var seenSlots = {};
+    for (var s = 0; s < state.settings.timeSlots.length; s++) {
+      var value = state.settings.timeSlots[s].value;
+      if (!/^\d{2}:\d{2}$/.test(value)) return "Слот №" + (s + 1) + " заполнен неверно.";
+      if (seenSlots[value]) return "Слоты времени не должны повторяться.";
+      seenSlots[value] = true;
+    }
+
+    if (state.settings.gallery.length > LIMITS.gallery) return "Слишком много фотографий (максимум " + LIMITS.gallery + ").";
+    for (var g = 0; g < state.settings.gallery.length; g++) {
+      var src = state.settings.gallery[g].src;
+      if (!/^https?:\/\/[^\s]+$/i.test(src) && !/^img\/[A-Za-z0-9._\-\/]+$/.test(src)) {
+        return "Фото №" + (g + 1) + ": нужна прямая ссылка http(s):// или путь img/…";
+      }
+    }
+
+    return "";
+  }
+
+  function canonical(settings) {
+    var copy = JSON.parse(JSON.stringify(settings));
+    copy.prices = (copy.prices || []).map(function (p) {
+      return {
+        name: clean(p.name, LIMITS.name),
+        duration: clean(p.duration, LIMITS.duration),
+        price: Math.round(Number(p.price) || 0),
+        unit: clean(p.unit, LIMITS.unit) || "за человека",
+        description: clean(p.description, LIMITS.description),
+        features: (p.features || []).map(function (f) { return clean(f, LIMITS.feature); }).filter(Boolean),
+        featured: !!p.featured
+      };
+    });
+    copy.timeSlots = (copy.timeSlots || []).map(function (s) {
+      return { value: s.value, label: clean(s.label, LIMITS.label) || s.value };
+    }).sort(function (a, b) { return a.value < b.value ? -1 : a.value > b.value ? 1 : 0; });
+    copy.gallery = (copy.gallery || []).map(function (g) {
+      return {
+        src: ProKatun.normalizeImageUrl(g.src),
+        alt: clean(g.alt, LIMITS.alt) || "Фото прогулки",
+        caption: clean(g.caption, LIMITS.caption)
+      };
+    });
+    return JSON.stringify(copy);
+  }
+
+  function handleItemAction(event) {
+    var button = event.target.closest ? event.target.closest("[data-act]") : null;
+    if (!button) return;
+    event.preventDefault();
+
+    var item = button.closest("[data-index]");
+    if (!item) return;
+
+    var list = item.parentNode;
+    var index = Number(item.getAttribute("data-index"));
+    syncFromDom();
+
+    var name = list === pricesList ? "prices"
+      : list === slotsList ? "timeSlots"
+      : list === galleryList ? "gallery"
+      : "";
+    if (!name) return;
+
+    var arr = state.settings[name];
+    var act = button.getAttribute("data-act");
+
+    if (act === "remove") {
+      arr.splice(index, 1);
+    } else if (act === "up" && index > 0) {
+      var tmp = arr[index - 1];
+      arr[index - 1] = arr[index];
+      arr[index] = tmp;
+    } else if (act === "down" && index < arr.length - 1) {
+      var tmp2 = arr[index + 1];
+      arr[index + 1] = arr[index];
+      arr[index] = tmp2;
+    } else {
+      return;
+    }
+
+    render();
+  }
+
+  function load(key) {
+    loginError.textContent = "";
+    loginSubmit.disabled = true;
+    state.key = key;
+
+    ProKatun.getAdminSettings(key, function (data) {
+      loginSubmit.disabled = false;
+      if (data && data.ok && data.settings) {
+        state.settings = ProKatun.normalizeSettings(data.settings);
+        try { sessionStorage.setItem(SESSION_KEY, key); } catch (e) {}
+        setAuthorized(true);
+        render();
+        setStatus("", "");
+        return;
+      }
+
+      setAuthorized(false);
+      if (data && data.error === "forbidden") {
+        loginError.textContent = "Неверный пароль.";
+        try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+      } else {
+        loginError.textContent = "Не удалось получить настройки. Проверьте соединение.";
+      }
+      adminKeyInput.focus();
+    });
+  }
+
+  function verifySave(expected, attempt) {
+    ProKatun.getAdminSettings(state.key, function (data) {
+      if (data && data.ok && data.settings) {
+        var server = ProKatun.normalizeSettings(data.settings);
+        if (canonical(server) === expected) {
+          state.settings = server;
+          setBusy(false);
+          render();
+          ProKatun.clearSettingsCache();
+          setStatus("Сохранено. Изменения уже на сайте.", "ok");
+          return;
+        }
+      }
+
+      if (attempt < 1) {
+        window.setTimeout(function () { verifySave(expected, attempt + 1); }, 1500);
+        return;
+      }
+
+      setBusy(false);
+      if (data && data.ok && data.settings) {
+        state.settings = ProKatun.normalizeSettings(data.settings);
+        render();
+      }
+      setStatus("Не удалось подтвердить сохранение. Проверьте настройки и попробуйте ещё раз.", "error");
+    });
+  }
+
+  function save() {
+    if (state.saving) return;
+    syncFromDom();
+
+    var error = validate();
+    if (error) {
+      setStatus(error, "error");
+      return;
+    }
+
+    var expected = canonical(state.settings);
+    setBusy(true);
+    setStatus("Сохраняем…", "");
+
+    ProKatun.saveSettings(state.key, state.settings, function (sent) {
+      if (!sent) {
+        setBusy(false);
+        setStatus("Не удалось отправить настройки. Проверьте соединение.", "error");
+        return;
+      }
+      verifySave(expected, 0);
+    });
+  }
+
+  loginForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var key = adminKeyInput.value.trim();
+    if (!key) {
+      loginError.textContent = "Введите пароль.";
+      adminKeyInput.focus();
+      return;
+    }
+    load(key);
+  });
+
+  saveBtn.addEventListener("click", save);
+
+  reloadBtn.addEventListener("click", function () {
+    if (state.saving) return;
+    if (!window.confirm("Обновить настройки? Несохранённые изменения будут потеряны.")) return;
+    load(state.key);
+  });
+
+  logoutBtn.addEventListener("click", function () {
+    state.key = "";
+    state.settings = ProKatun.normalizeSettings(ProKatun.getSettings());
+    adminKeyInput.value = "";
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+    setAuthorized(false);
+    adminKeyInput.focus();
+  });
+
+  addPriceBtn.addEventListener("click", function () {
+    syncFromDom();
+    if (state.settings.prices.length >= LIMITS.prices) {
+      setStatus("Достигнут максимум тарифов.", "error");
+      return;
+    }
+    state.settings.prices.push({
+      name: "Новый тариф",
+      duration: "30 минут",
+      price: 0,
+      unit: "за человека",
+      description: "",
+      features: [],
+      featured: false
+    });
+    render();
+    var inputs = pricesList.querySelectorAll(".price-item:last-child [data-field=name]");
+    if (inputs.length) inputs[0].focus();
+  });
+
+  addSlotBtn.addEventListener("click", function () {
+    syncFromDom();
+    if (state.settings.timeSlots.length >= LIMITS.slots) {
+      setStatus("Достигнут максимум слотов.", "error");
+      return;
+    }
+    state.settings.timeSlots.push({ value: "12:00", label: "12:00" });
+    render();
+    var inputs = slotsList.querySelectorAll(".slot-row:last-child [data-field=value]");
+    if (inputs.length) inputs[0].focus();
+  });
+
+  addPhotoBtn.addEventListener("click", function () {
+    syncFromDom();
+    if (state.settings.gallery.length >= LIMITS.gallery) {
+      setStatus("Достигнут максимум фотографий.", "error");
+      return;
+    }
+    state.settings.gallery.push({ src: "", alt: "", caption: "" });
+    render();
+    var inputs = galleryList.querySelectorAll(".photo-item:last-child [data-field=src]");
+    if (inputs.length) inputs[0].focus();
+  });
+
+  pricesList.addEventListener("click", handleItemAction);
+  slotsList.addEventListener("click", handleItemAction);
+  galleryList.addEventListener("click", handleItemAction);
+
+  var saved = "";
+  try { saved = sessionStorage.getItem(SESSION_KEY) || ""; } catch (e) {}
+  if (saved) {
+    load(saved);
+  } else {
+    setAuthorized(false);
+  }
+})();
+</script>
+</body>
+</html>

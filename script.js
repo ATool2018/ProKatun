@@ -51,6 +51,11 @@
   var dateField = document.getElementById("f-date");
   if (dateField) dateField.min = ProKatun.todayISO();
 
+  // Текущие настройки сайта: до загрузки из Apps Script берём запасные.
+  var currentTimeSlots = ProKatun.getSettings().timeSlots;
+  var refreshSlotsHook = null;
+  var refreshAvailabilityHook = null;
+
   function setFieldState(input, invalid) {
     var field = input.closest(".field");
     if (!field) return;
@@ -214,11 +219,6 @@
     var timeSelect = document.getElementById("f-time");
     if (!dateInput || !timeSelect) return;
 
-    var originalOptions = [];
-    for (var i = 0; i < timeSelect.options.length; i++) {
-      originalOptions.push({ value: timeSelect.options[i].value, text: timeSelect.options[i].textContent });
-    }
-
     function refreshSlots() {
       var dateISO = dateInput.value;
       var busy = [];
@@ -227,18 +227,27 @@
           if (b.date === dateISO && b.time && busy.indexOf(b.time) === -1) busy.push(b.time);
         });
       }
+
+      var current = timeSelect.value;
       timeSelect.innerHTML = "";
-      originalOptions.forEach(function (opt) {
-        var o = document.createElement("option");
-        o.value = opt.value;
-        o.textContent = opt.text;
-        if (opt.value && busy.indexOf(opt.value) !== -1) {
-          o.disabled = true;
-          o.textContent = opt.text + " (занято)";
-        }
-        timeSelect.appendChild(o);
+      timeSelect.appendChild(new Option("Выберите слот", ""));
+
+      currentTimeSlots.forEach(function (slot) {
+        var isBusy = busy.indexOf(slot.value) !== -1;
+        var option = new Option(slot.label + (isBusy ? " (занято)" : ""), slot.value);
+        option.disabled = isBusy;
+        timeSelect.appendChild(option);
       });
+
+      timeSelect.appendChild(new Option("Другое время", "other"));
+
+      var stillAvailable = Array.prototype.slice.call(timeSelect.options).some(function (option) {
+        return option.value === current && !option.disabled;
+      });
+      if (stillAvailable) timeSelect.value = current;
     }
+
+    refreshSlotsHook = refreshSlots;
 
     dateInput.addEventListener("change", function () {
       refreshSlots();
@@ -265,15 +274,12 @@
 // Счётчик свободных слотов на карточках тарифов: сколько свободных
 // дат/времени есть на ближайшие 14 дней (без учёта занятых броней).
   (function () {
-    var el = document.querySelectorAll(".tour-avail");
-    if (!el.length) return;
-    var SLOTS = ["09:00", "11:00", "13:00", "15:00", "17:00", "19:00", "21:00"];
-
     function iso(d) {
       return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     }
 
     function refresh() {
+      var slots = currentTimeSlots.map(function (slot) { return slot.value; });
       var busy = {};
       ProKatun.getBusy().forEach(function (b) {
         if (b.date && b.time) busy[b.date + "|" + b.time] = true;
@@ -284,12 +290,13 @@
       for (var i = 0; i < 14; i++) {
         var d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
         var dISO = iso(d);
-        SLOTS.forEach(function (s) {
+        slots.forEach(function (s) {
           if (!busy[dISO + "|" + s]) freeTotal++;
         });
       }
 
-      el.forEach(function (node) {
+      var nodes = document.querySelectorAll(".tour-avail");
+      Array.prototype.forEach.call(nodes, function (node) {
         if (freeTotal > 0) {
           node.className = "tour-avail";
           node.innerHTML = "Свободных слотов на 2 недели: <b>" + freeTotal + "</b>";
@@ -300,6 +307,7 @@
       });
     }
 
+    refreshAvailabilityHook = refresh;
     refresh();
     ProKatun.loadBusy(refresh);
     window.addEventListener("storage", function (event) {
@@ -309,14 +317,15 @@
 
 // Подстановка выбранного тарифа из ценовых карточек в форму брони.
   (function () {
-    var buttons = document.querySelectorAll(".price-card a[data-tour]");
+    var grid = document.querySelector(".price-grid");
     var tourSelect = document.getElementById("f-tour");
-    if (!tourSelect) return;
-    buttons.forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var val = (btn.getAttribute("data-tour") || "") + " — " + (btn.getAttribute("data-duration") || "");
-        tourSelect.value = val;
-      });
+    if (!grid || !tourSelect) return;
+
+    grid.addEventListener("click", function (event) {
+      var btn = event.target.closest ? event.target.closest("a[data-tour]") : null;
+      if (!btn) return;
+      var val = (btn.getAttribute("data-tour") || "") + " — " + (btn.getAttribute("data-duration") || "");
+      tourSelect.value = val;
     });
   })();
 
@@ -344,6 +353,135 @@
     var div = document.createElement("div");
     div.textContent = str;
     return div.innerHTML;
+  }
+
+  // ── Настройки сайта: цены, слоты, галерея ────────────────────
+  function formatPrice(value) {
+    return (Number(value) || 0).toLocaleString("ru-RU") + " ₽";
+  }
+
+  function renderPrices(prices) {
+    var grid = document.querySelector(".price-grid");
+    if (!grid || !prices || !prices.length) return;
+
+    grid.innerHTML = "";
+    prices.forEach(function (item) {
+      var card = document.createElement("article");
+      card.className = "price-card reveal visible" + (item.featured ? " featured" : "");
+
+      var tourName = document.createElement("div");
+      tourName.className = "tour-name";
+      tourName.textContent = item.name;
+      card.appendChild(tourName);
+
+      var duration = document.createElement("h3");
+      duration.textContent = item.duration;
+      card.appendChild(duration);
+
+      var desc = document.createElement("p");
+      desc.className = "desc";
+      desc.textContent = item.description;
+      card.appendChild(desc);
+
+      var price = document.createElement("div");
+      price.className = "price";
+      price.appendChild(document.createTextNode(formatPrice(item.price) + " "));
+      var unit = document.createElement("small");
+      unit.textContent = item.unit;
+      price.appendChild(unit);
+      card.appendChild(price);
+
+      var avail = document.createElement("p");
+      avail.className = "tour-avail";
+      avail.setAttribute("data-avail", item.name + " — " + item.duration);
+      card.appendChild(avail);
+
+      if (item.features && item.features.length) {
+        var list = document.createElement("ul");
+        item.features.forEach(function (feature) {
+          var li = document.createElement("li");
+          li.textContent = feature;
+          list.appendChild(li);
+        });
+        card.appendChild(list);
+      }
+
+      var link = document.createElement("a");
+      link.className = "btn" + (item.featured ? "" : " btn-outline");
+      link.href = "#booking";
+      link.setAttribute("data-tour", item.name);
+      link.setAttribute("data-duration", item.duration);
+      link.textContent = "Забронировать";
+      card.appendChild(link);
+
+      grid.appendChild(card);
+    });
+  }
+
+  function renderGallery(gallery) {
+    var grid = document.querySelector(".gallery-grid");
+    var section = document.getElementById("gallery");
+    if (!grid) return;
+
+    if (!gallery || !gallery.length) {
+      if (section) section.style.display = "none";
+      return;
+    }
+    if (section) section.style.display = "";
+
+    grid.innerHTML = "";
+    gallery.forEach(function (item) {
+      var figure = document.createElement("figure");
+      figure.className = "gallery-item";
+
+      var img = document.createElement("img");
+      img.src = item.src;
+      img.alt = item.alt;
+      img.loading = "lazy";
+      img.width = 1200;
+      img.height = 675;
+      figure.appendChild(img);
+
+      if (item.caption) {
+        var caption = document.createElement("figcaption");
+        caption.textContent = item.caption;
+        figure.appendChild(caption);
+      }
+
+      grid.appendChild(figure);
+    });
+  }
+
+  function fillTariffOptions(select, prices) {
+    if (!select || !prices || !prices.length) return;
+    var current = select.value;
+    select.innerHTML = "";
+    select.appendChild(new Option("Не выбрано", ""));
+    prices.forEach(function (item) {
+      var value = item.name + " — " + item.duration;
+      select.appendChild(new Option(value, value));
+    });
+    select.appendChild(new Option("Рыбалка", "Рыбалка"));
+
+    var exists = Array.prototype.slice.call(select.options).some(function (option) {
+      return option.value === current;
+    });
+    if (exists) select.value = current;
+  }
+
+  function applySettings(settings) {
+    if (!settings) return;
+    currentTimeSlots = settings.timeSlots && settings.timeSlots.length
+      ? settings.timeSlots
+      : ProKatun.defaultSettings.timeSlots;
+
+    renderPrices(settings.prices);
+    renderGallery(settings.gallery);
+    fillTariffOptions(document.getElementById("f-tour"), settings.prices);
+    fillTariffOptions(document.getElementById("r-route"), settings.prices);
+
+    if (refreshSlotsHook) refreshSlotsHook();
+    if (refreshAvailabilityHook) refreshAvailabilityHook();
   }
 
   // Общие брони, кэш и занятые слоты — в bookings.js.
@@ -500,4 +638,6 @@
     buildDots();
     start();
   })();
+
+  ProKatun.loadSettings(applySettings);
 })();
