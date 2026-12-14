@@ -49,10 +49,10 @@
   var form = document.getElementById("booking");
   var statusBox = document.getElementById("formStatus");
   var dateField = document.getElementById("f-date");
-  if (dateField) dateField.min = ProKatun.todayISO();
+  if (dateField) dateField.min = prokatun.todayISO();
 
   // Текущие настройки сайта: до загрузки из Apps Script берём запасные.
-  var currentTimeSlots = ProKatun.getSettings().timeSlots;
+  var currentTimeSlots = prokatun.getSettings().timeSlots;
   var refreshSlotsHook = null;
   var refreshAvailabilityHook = null;
   var rebuildReviewsCarousel = null;
@@ -76,7 +76,7 @@
     else { setFieldState(phone, false); }
 
     var date = form.elements.date;
-    if (!date.value || date.value < ProKatun.todayISO()) { setFieldState(date, true); valid = false; }
+    if (!date.value || date.value < prokatun.todayISO()) { setFieldState(date, true); valid = false; }
     else { setFieldState(date, false); }
 
     var time = form.elements.time;
@@ -119,7 +119,7 @@
     var messageText = form.elements.message.value.trim();
 
     // Защита от двойной брони: слот (дата + время) занят — отменяем отправку.
-    if (rawDate && timeKey && ProKatun.isSlotBusy(rawDate, timeKey)) {
+    if (rawDate && timeKey && prokatun.isSlotBusy(rawDate, timeKey)) {
       statusBox.className = "form-status ok";
       statusBox.innerHTML = "Этот слот уже занят: " + escapeHtml(dateLabel) + ", " + escapeHtml(timeText.replace(" (занято)", "")) + ". Выберите другую дату или время";
       return;
@@ -144,7 +144,7 @@
     // письмо не уйдёт — бронь сохранится в таблице. Имена и телефоны
     // в публичный ответ не попадают.
     var tourVal = form.elements.tour ? form.elements.tour.value : "";
-    ProKatun.sendBooking({
+    prokatun.sendBooking({
       name: form.elements.name.value.trim(),
       dateISO: rawDate,
       timeKey: timeKey,
@@ -174,7 +174,7 @@
         if (guestsVal) summaryParts.push(guestsVal + " чел.");
         var summary = summaryParts.length ? summaryParts.join(" · ") : "";
 
-        ProKatun.saveLocalBooking({
+        prokatun.saveLocalBooking({
           name: form.elements.name.value.trim(),
           phone: form.elements.phone.value.trim(),
           dateISO: rawDate,
@@ -224,7 +224,7 @@
       var dateISO = dateInput.value;
       var busy = [];
       if (dateISO) {
-        ProKatun.getBusy().forEach(function (b) {
+        prokatun.getBusy().forEach(function (b) {
           if (b.date === dateISO && b.time && busy.indexOf(b.time) === -1) busy.push(b.time);
         });
       }
@@ -252,10 +252,10 @@
 
     dateInput.addEventListener("change", function () {
       refreshSlots();
-      ProKatun.loadBusy(refreshSlots);
+      prokatun.loadBusy(refreshSlots);
     });
     refreshSlots();
-    ProKatun.loadBusy(refreshSlots);
+    prokatun.loadBusy(refreshSlots);
   })();
 
 // Кнопка «наверх»: показывается после прокрутки, ведёт к началу страницы.
@@ -282,7 +282,7 @@
     function refresh() {
       var slots = currentTimeSlots.map(function (slot) { return slot.value; });
       var busy = {};
-      ProKatun.getBusy().forEach(function (b) {
+      prokatun.getBusy().forEach(function (b) {
         if (b.date && b.time) busy[b.date + "|" + b.time] = true;
       });
 
@@ -310,7 +310,7 @@
 
     refreshAvailabilityHook = refresh;
     refresh();
-    ProKatun.loadBusy(refresh);
+    prokatun.loadBusy(refresh);
     window.addEventListener("storage", function (event) {
       if (event.key === "alligator_bookings") refresh();
     });
@@ -511,7 +511,7 @@
     if (!settings) return;
     currentTimeSlots = settings.timeSlots && settings.timeSlots.length
       ? settings.timeSlots
-      : ProKatun.defaultSettings.timeSlots;
+      : prokatun.defaultSettings.timeSlots;
 
     renderPrices(settings.prices);
     renderGallery(settings.gallery);
@@ -694,5 +694,5 @@
     rebuild();
   })();
 
-  ProKatun.loadSettings(applySettings);
+  prokatun.loadSettings(applySettings);
 })();

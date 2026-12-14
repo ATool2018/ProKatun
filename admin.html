@@ -265,7 +265,7 @@
     </footer>
   </div>
 
-<script src="bookings.js?v=6"></script>
+<script src="bookings.js?v=7"></script>
 <script>
 (function () {
   "use strict";
@@ -312,7 +312,7 @@
 
   var state = {
     key: "",
-    settings: ProKatun.normalizeSettings(ProKatun.getSettings()),
+    settings: prokatun.normalizeSettings(prokatun.getSettings()),
     saving: false
   };
 
@@ -463,7 +463,7 @@
     var urlInput = makeInput("src", item.src, { type: "url", maxlength: LIMITS.url, placeholder: "https://…/photo.jpg" });
     urlInput.addEventListener("input", function () { updateThumb(thumb, urlInput.value); });
     urlInput.addEventListener("blur", function () {
-      var normalized = ProKatun.normalizeImageUrl(urlInput.value);
+      var normalized = prokatun.normalizeImageUrl(urlInput.value);
       if (normalized !== urlInput.value) {
         urlInput.value = normalized;
         updateThumb(thumb, normalized);
@@ -506,7 +506,7 @@
   }
 
   function updateThumb(img, value) {
-    var src = ProKatun.normalizeImageUrl(value);
+    var src = prokatun.normalizeImageUrl(value);
     if (!src) {
       img.classList.add("hidden");
       img.removeAttribute("src");
@@ -568,7 +568,7 @@
 
     state.settings.gallery = Array.prototype.map.call(galleryList.querySelectorAll(".photo-item"), function (node) {
       return {
-        src: ProKatun.normalizeImageUrl(node.querySelector('[data-field="src"]').value).slice(0, LIMITS.url),
+        src: prokatun.normalizeImageUrl(node.querySelector('[data-field="src"]').value).slice(0, LIMITS.url),
         alt: clean(node.querySelector('[data-field="alt"]').value, LIMITS.alt) || "Фото прогулки",
         caption: clean(node.querySelector('[data-field="caption"]').value, LIMITS.caption)
       };
@@ -645,7 +645,7 @@
     }).sort(function (a, b) { return a.value < b.value ? -1 : a.value > b.value ? 1 : 0; });
     copy.gallery = (copy.gallery || []).map(function (g) {
       return {
-        src: ProKatun.normalizeImageUrl(g.src),
+        src: prokatun.normalizeImageUrl(g.src),
         alt: clean(g.alt, LIMITS.alt) || "Фото прогулки",
         caption: clean(g.caption, LIMITS.caption)
       };
@@ -704,10 +704,10 @@
     loginSubmit.disabled = true;
     state.key = key;
 
-    ProKatun.getAdminSettings(key, function (data) {
+    prokatun.getAdminSettings(key, function (data) {
       loginSubmit.disabled = false;
       if (data && data.ok && data.settings) {
-        state.settings = ProKatun.normalizeSettings(data.settings);
+        state.settings = prokatun.normalizeSettings(data.settings);
         try { sessionStorage.setItem(SESSION_KEY, key); } catch (e) {}
         setAuthorized(true);
         render();
@@ -727,14 +727,14 @@
   }
 
   function verifySave(expected, attempt) {
-    ProKatun.getAdminSettings(state.key, function (data) {
+    prokatun.getAdminSettings(state.key, function (data) {
       if (data && data.ok && data.settings) {
-        var server = ProKatun.normalizeSettings(data.settings);
+        var server = prokatun.normalizeSettings(data.settings);
         if (canonical(server) === expected) {
           state.settings = server;
           setBusy(false);
           render();
-          ProKatun.clearSettingsCache();
+          prokatun.clearSettingsCache();
           setStatus("Сохранено. Изменения уже на сайте.", "ok");
           return;
         }
@@ -747,7 +747,7 @@
 
       setBusy(false);
       if (data && data.ok && data.settings) {
-        state.settings = ProKatun.normalizeSettings(data.settings);
+        state.settings = prokatun.normalizeSettings(data.settings);
         render();
       }
       setStatus("Не удалось подтвердить сохранение. Проверьте настройки и попробуйте ещё раз.", "error");
@@ -768,7 +768,7 @@
     setBusy(true);
     setStatus("Сохраняем…", "");
 
-    ProKatun.saveSettings(state.key, state.settings, function (sent) {
+    prokatun.saveSettings(state.key, state.settings, function (sent) {
       if (!sent) {
         setBusy(false);
         setStatus("Не удалось отправить настройки. Проверьте соединение.", "error");
@@ -799,7 +799,7 @@
 
   logoutBtn.addEventListener("click", function () {
     state.key = "";
-    state.settings = ProKatun.normalizeSettings(ProKatun.getSettings());
+    state.settings = prokatun.normalizeSettings(prokatun.getSettings());
     adminKeyInput.value = "";
     try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
     setAuthorized(false);

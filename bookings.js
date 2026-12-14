@@ -1,5 +1,5 @@
 /**
- * Общая логика броней ProKatun: занятые слоты, запись заявки и полный
+ * Общая логика броней prokatun: занятые слоты, запись заявки и полный
  * список для страницы броней. Персональные данные гостей публично не
  * отдаются: главная получает только дату и время занятых слотов.
  */
@@ -536,7 +536,7 @@
 
   cleanupLegacy();
 
-  global.ProKatun = {
+  global.prokatun = {
     webAppUrl: WEB_APP_URL,
     defaultSettings: DEFAULT_SETTINGS,
     loadBusy: loadBusy,

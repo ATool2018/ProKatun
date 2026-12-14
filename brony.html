@@ -293,14 +293,14 @@
     </footer>
   </div>
 
-<script src="bookings.js?v=6"></script>
+<script src="bookings.js?v=7"></script>
 <script>
 (function () {
   "use strict";
 
   var SESSION_KEY = "prokatun_admin_key";
   var VIEW_KEY = "prokatun_brony_view";
-  var currentSlots = ProKatun.getSettings().timeSlots;
+  var currentSlots = prokatun.getSettings().timeSlots;
 
   var gridHead = document.getElementById("gridHead");
   var gridBody = document.getElementById("gridBody");
@@ -375,11 +375,11 @@
   }
 
   function localBookings() {
-    return ProKatun.localBookings().map(function (b) {
+    return prokatun.localBookings().map(function (b) {
       return {
         name: String(b.name || ""),
-        date: ProKatun.normalizeDate(b.dateISO || b.date),
-        time: ProKatun.normalizeTime(b.timeKey || b.time),
+        date: prokatun.normalizeDate(b.dateISO || b.date),
+        time: prokatun.normalizeTime(b.timeKey || b.time),
         tariff: String(b.tour || ""),
         phone: String(b.phone || ""),
         comment: String(b.message || ""),
@@ -558,7 +558,7 @@
             if (b.tariff) details.push(b.tariff);
             if (b.comment) details.push(b.comment);
             var tip = details.length ? (b.name ? b.name + " · " : "") + details.join(" · ") : "";
-            var dateLabel = ProKatun.formatDateRu(iso) + ", " + b.time;
+            var dateLabel = prokatun.formatDateRu(iso) + ", " + b.time;
             var cancel = "";
 
             if (b.row) {
@@ -667,7 +667,7 @@
     var startedAt = lastFetchAt;
     if (manual && refreshBtn) refreshBtn.disabled = true;
 
-    ProKatun.loadAdminBookings(key, function (data) {
+    prokatun.loadAdminBookings(key, function (data) {
       fetching = false;
       if (manual && refreshBtn) refreshBtn.disabled = false;
       if (currentKey !== key) return;
@@ -715,7 +715,7 @@
     lastFetchAt = Date.now();
     loginError.textContent = "";
     loginSubmit.disabled = true;
-    ProKatun.loadAdminBookings(key, function (data) {
+    prokatun.loadAdminBookings(key, function (data) {
       loginSubmit.disabled = false;
       if (currentKey !== key) return;
       if (data && data.ok && Object.prototype.toString.call(data.bookings) === "[object Array]") {
@@ -769,9 +769,9 @@
   });
 
   clearBtn.addEventListener("click", function () {
-    if (ProKatun.localBookings().length === 0) return;
+    if (prokatun.localBookings().length === 0) return;
     if (window.confirm("Удалить локальные записи из этого браузера? Общая база в Google-таблице не изменится.")) {
-      ProKatun.clearLocalBookings();
+      prokatun.clearLocalBookings();
       render();
     }
   });
@@ -784,14 +784,14 @@
     var name = btn.getAttribute("data-name") || "";
     var date = btn.getAttribute("data-date") || "";
     var time = btn.getAttribute("data-time") || "";
-    var label = ProKatun.formatDateRu(date) + ", " + time;
+    var label = prokatun.formatDateRu(date) + ", " + time;
     var question = isLocal
       ? "Убрать локальную запись «" + name + "» на " + label + "? В Google-таблице она не изменится."
       : "Отменить бронь «" + name + "» на " + label + "? Строка будет удалена из Google-таблицы.";
     if (!window.confirm(question)) return;
 
     if (isLocal) {
-      ProKatun.removeLocalBooking({
+      prokatun.removeLocalBooking({
         createdAt: btn.getAttribute("data-created") || "",
         name: name,
         date: date,
@@ -806,7 +806,7 @@
     remoteBookings = remoteBookings.filter(function (b) { return b.row !== bookingRow; });
     render();
 
-    ProKatun.cancelBooking(currentKey, {
+    prokatun.cancelBooking(currentKey, {
       row: bookingRow,
       name: name,
       date: date,
@@ -817,7 +817,7 @@
         refreshBookings(currentKey, false);
         return;
       }
-      ProKatun.removeLocalBooking({ name: name, date: date, time: time });
+      prokatun.removeLocalBooking({ name: name, date: date, time: time });
       window.setTimeout(function () { refreshBookings(currentKey, false); }, 100);
     });
   });
@@ -839,7 +839,7 @@
     if (event.key === "alligator_bookings") render();
   });
 
-  ProKatun.loadSettings(function (settings) {
+  prokatun.loadSettings(function (settings) {
     if (settings && settings.timeSlots && settings.timeSlots.length) {
       currentSlots = settings.timeSlots;
       if (appBox.style.display !== "none") render();
