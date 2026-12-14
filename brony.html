@@ -141,6 +141,19 @@
   .grid td.busy-cell .client small { display: inline-block; }
   .grid td.busy-cell .det { color: var(--muted); font-size: 0.82rem; margin-top: 0.2rem; }
   .grid td.busy-cell .det .n { display: block; }
+  .grid td.busy-cell .cancel-booking {
+    margin-top: 0.45rem;
+    background: transparent;
+    border: 1px solid rgba(255, 157, 138, 0.45);
+    color: #ff9d8a;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .grid td.busy-cell .cancel-booking:hover { background: rgba(255, 157, 138, 0.15); }
+  .grid td.busy-cell .cancel-booking:disabled { opacity: 0.55; cursor: default; }
   .grid td.today-cell { outline: 2px solid rgba(127,214,230,0.45); outline-offset: -2px; }
   .grid td.past-cell { background: rgba(156,178,195,0.07); }
   .grid td.past-cell .free-cell-text, .grid td.past-cell .det { color: rgba(156,178,195,0.6); }
@@ -209,7 +222,7 @@
     </footer>
   </div>
 
-<script src="bookings.js?v=4"></script>
+<script src="bookings.js?v=5"></script>
 <script>
 (function () {
   "use strict";
@@ -265,6 +278,7 @@
         tariff: String(b.tour || ""),
         phone: String(b.phone || ""),
         comment: String(b.message || ""),
+        createdAt: String(b.createdAt || ""),
         local: true
       };
     });
@@ -295,6 +309,14 @@
     var div = document.createElement("div");
     div.textContent = String(str == null ? "" : str);
     return div.innerHTML;
+  }
+
+  function escapeAttr(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
   }
 
   function renderHeader() {
@@ -343,8 +365,23 @@
           if (first.phone) det.push("тел: " + first.phone);
           if (first.tariff) det.push(first.tariff);
           if (first.comment) det.push(first.comment);
+
+          var cancel = "";
+          if (first.row) {
+            cancel = '<button type="button" class="cancel-booking" data-row="' + first.row +
+              '" data-name="' + escapeAttr(first.name) +
+              '" data-date="' + escapeAttr(first.date) +
+              '" data-time="' + escapeAttr(first.time) + '">Отменить</button>';
+          } else if (first.local) {
+            cancel = '<button type="button" class="cancel-booking" data-local="1" data-created="' + escapeAttr(first.createdAt) +
+              '" data-name="' + escapeAttr(first.name) +
+              '" data-date="' + escapeAttr(first.date) +
+              '" data-time="' + escapeAttr(first.time) + '">Убрать локальную</button>';
+          }
+
           rows += '<td class="busy-cell' + cellClass + '"><span class="client">' + escapeHtml(first.name) + "</span>" +
-            (det.length ? '<span class="det">' + det.map(escapeHtml).join("<br>") + "</span>" : "") + "</td>";
+            (det.length ? '<span class="det">' + det.map(escapeHtml).join("<br>") + "</span>" : "") +
+            cancel + "</td>";
         } else {
           rows += '<td class="free-cell' + cellClass + '">—</td>';
         }
@@ -428,6 +465,51 @@
       ProKatun.clearLocalBookings();
       render();
     }
+  });
+
+  gridBody.addEventListener("click", function (event) {
+    var btn = event.target.closest ? event.target.closest(".cancel-booking") : null;
+    if (!btn) return;
+
+    var isLocal = btn.getAttribute("data-local") === "1";
+    var name = btn.getAttribute("data-name") || "";
+    var date = btn.getAttribute("data-date") || "";
+    var time = btn.getAttribute("data-time") || "";
+    var label = ProKatun.formatDateRu(date) + ", " + time;
+    var question = isLocal
+      ? "Убрать локальную запись «" + name + "» на " + label + "? В Google-таблице она не изменится."
+      : "Отменить бронь «" + name + "» на " + label + "? Строка будет удалена из Google-таблицы.";
+    if (!window.confirm(question)) return;
+
+    if (isLocal) {
+      ProKatun.removeLocalBooking({
+        createdAt: btn.getAttribute("data-created") || "",
+        name: name,
+        date: date,
+        time: time
+      });
+      render();
+      return;
+    }
+
+    var bookingRow = Number(btn.getAttribute("data-row"));
+    remoteBookings = remoteBookings.filter(function (b) { return b.row !== bookingRow; });
+    render();
+
+    ProKatun.cancelBooking(currentKey, {
+      row: bookingRow,
+      name: name,
+      date: date,
+      time: time
+    }, function (sent) {
+      if (!sent) {
+        window.alert("Не удалось отправить запрос. Проверьте соединение и попробуйте ещё раз.");
+        load(currentKey);
+        return;
+      }
+      ProKatun.removeLocalBooking({ name: name, date: date, time: time });
+      window.setTimeout(function () { load(currentKey); }, 100);
+    });
   });
 
   prevBtn.addEventListener("click", function () { monday = addDays(monday, -7); render(); });

@@ -103,6 +103,13 @@ function doPost(e) {
       return jsonResponse(saveSettings(data.settings));
     }
 
+    if (data.action === "cancelBooking") {
+      if (!adminKeyMatches(data.key)) {
+        return jsonResponse({ ok: false, error: "forbidden" });
+      }
+      return jsonResponse(cancelBooking(data));
+    }
+
     if (String(data.token) !== BOOKING_TOKEN || data.botcheck) {
       return jsonResponse({ ok: false, error: "forbidden" });
     }
@@ -244,6 +251,45 @@ function saveSettings(input) {
   sheet.getRange("A1").setValue(JSON.stringify(result.settings));
   SpreadsheetApp.flush();
   return { ok: true, settings: result.settings };
+}
+
+function cancelBooking(data) {
+  var row = Number(data.row);
+  var expectedDate = normalizeDate(data.dateISO || data.date);
+  var expectedTime = normalizeTime(data.time);
+  var expectedName = clean(data.name, 100);
+
+  if (!row || row < 2 || !expectedDate || !expectedTime) {
+    return { ok: false, error: "invalid" };
+  }
+
+  var sheet = getSheet();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    if (row > sheet.getLastRow()) {
+      return { ok: false, error: "not_found" };
+    }
+    var values = sheet.getRange(row, 1, 1, 6).getValues()[0];
+    var name = clean(values[0], 100);
+    var date = normalizeDate(values[1]);
+    var time = normalizeTime(values[2]);
+
+    if (!date || !time) {
+      return { ok: false, error: "not_found" };
+    }
+    if (date !== expectedDate || time !== expectedTime) {
+      return { ok: false, error: "stale" };
+    }
+    if (expectedName && name !== expectedName) {
+      return { ok: false, error: "stale" };
+    }
+
+    sheet.deleteRow(row);
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function validateSettings(input) {
@@ -432,6 +478,7 @@ function readBookings(sheet) {
     var time = normalizeTime(row[2]);
     if (!date || !time) continue;
     out.push({
+      row: i + 1,
       name: name,
       date: date,
       time: time,

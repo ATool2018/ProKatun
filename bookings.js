@@ -209,6 +209,24 @@
     try { localStorage.removeItem(LOCAL_KEY); } catch (e) {}
   }
 
+  function removeLocalBooking(match) {
+    match = match || {};
+    try {
+      var list = localBookings();
+      var date = normalizeDate(match.dateISO || match.date);
+      var time = normalizeTime(match.timeKey || match.time);
+      var next = list.filter(function (b) {
+        if (match.createdAt && b.createdAt) {
+          return b.createdAt !== match.createdAt;
+        }
+        var bDate = normalizeDate(b.dateISO || b.date);
+        var bTime = normalizeTime(b.timeKey || b.time);
+        return !(String(b.name || "") === String(match.name || "") && bDate === date && bTime === time);
+      });
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(next));
+    } catch (e) {}
+  }
+
   // Локальные записи → { date, time } (поддержка старых форматов).
   function localBusy() {
     var out = [];
@@ -491,6 +509,31 @@
     }
   }
 
+  function cancelBooking(key, booking, callback) {
+    callback = callback || function () {};
+    try {
+      fetch(WEB_APP_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "cancelBooking",
+          key: key,
+          row: booking.row,
+          name: booking.name,
+          date: booking.date,
+          time: booking.time
+        })
+      }).then(function () {
+        window.setTimeout(function () { callback(true); }, 1600);
+      }).catch(function () {
+        callback(false);
+      });
+    } catch (e) {
+      callback(false);
+    }
+  }
+
   cleanupLegacy();
 
   global.ProKatun = {
@@ -504,6 +547,7 @@
     localBookings: localBookings,
     saveLocalBooking: saveLocalBooking,
     clearLocalBookings: clearLocalBookings,
+    removeLocalBooking: removeLocalBooking,
     normalizeDate: normalizeDate,
     normalizeTime: normalizeTime,
     formatDateRu: formatDateRu,
@@ -512,6 +556,7 @@
     getSettings: getSettings,
     getAdminSettings: getAdminSettings,
     saveSettings: saveSettings,
+    cancelBooking: cancelBooking,
     normalizeSettings: normalizeSettings,
     normalizeImageUrl: normalizeImageUrl,
     clearSettingsCache: clearSettingsCache
