@@ -30,13 +30,19 @@
   .container { width: min(1200px, 94%); margin: 0 auto; }
 
   header {
-    padding: 2rem 0 1rem;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    padding: 1rem 0;
     display: flex;
     flex-wrap: wrap;
     gap: 1rem;
     align-items: center;
     justify-content: space-between;
     border-bottom: 1px solid var(--line);
+    background: rgba(6, 19, 31, 0.96);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
   }
   .brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 800; font-size: 1.1rem; color: var(--text); }
   .brand a { color: var(--text); text-decoration: none; }
@@ -203,6 +209,12 @@
     cursor: pointer;
   }
   .month-cancel:hover { background: rgba(255,157,138,0.15); }
+
+  @media (max-width: 640px) {
+    header { padding: 0.7rem 0; gap: 0.5rem; }
+    header .actions { gap: 0.35rem; }
+    header .actions .btn { padding: 0.3rem 0.45rem; font-size: 0.7rem; white-space: nowrap; }
+  }
 
   footer { border-top: 1px solid var(--line); margin-top: 2rem; padding: 1.4rem 0 2rem; color: var(--muted); font-size: 0.9rem; }
 </style>
