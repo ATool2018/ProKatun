@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Брони — Прогулки на аэролодке Alligator</title>
-<meta name="description" content="Сетка броней прогулок на аэролодке Alligator">
+<meta name="description" content="Сетка броней прогулок на аэролодке Alligator: месяц и неделя">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
@@ -104,8 +104,15 @@
     display: flex;
     gap: 0.6rem;
     align-items: center;
+    flex-wrap: wrap;
   }
-  .week-label { font-weight: 700; color: var(--text); min-width: 180px; text-align: center; }
+  .period-label { font-weight: 700; color: var(--text); min-width: 170px; text-align: center; }
+  .btn-today { padding: 0.35rem 0.85rem; font-size: 0.85rem; }
+  .toolbar-right { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .view-switch { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 999px; }
+  .view-btn { background: transparent; color: var(--muted); border: 0; border-radius: 999px; padding: 0.35rem 0.9rem; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+  .view-btn:hover { color: var(--text); }
+  .view-btn.active { background: var(--accent); color: #12161a; }
   .legend { display: flex; gap: 1.2rem; color: var(--muted); font-size: 0.9rem; flex-wrap: wrap; }
   .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 0.35rem; vertical-align: -1px; }
   .legend .free { background: transparent; border: 1px dashed var(--line); }
@@ -158,6 +165,45 @@
   .grid td.past-cell { background: rgba(156,178,195,0.07); }
   .grid td.past-cell .free-cell-text, .grid td.past-cell .det { color: rgba(156,178,195,0.6); }
 
+  .month-grid { border-collapse: collapse; width: 100%; min-width: 640px; table-layout: fixed; }
+  .month-grid th {
+    background: var(--bg-card);
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.55rem 0.4rem;
+    border: 1px solid var(--line);
+    text-align: center;
+  }
+  .month-grid td.month-day { border: 1px solid var(--line); padding: 0.45rem 0.5rem; vertical-align: top; height: 96px; }
+  .month-grid td.empty-day { background: rgba(156,178,195,0.03); }
+  .month-date { color: var(--text); font-weight: 700; font-size: 0.9rem; margin-bottom: 0.3rem; }
+  .month-day.today { outline: 2px solid rgba(127,214,230,0.45); outline-offset: -2px; }
+  .month-day.today .month-date { color: #7fd6e6; }
+  .month-day.past { background: rgba(156,178,195,0.07); }
+  .month-day.past .month-date { color: var(--muted); }
+  .month-booking { padding: 0.15rem 0; font-size: 0.78rem; line-height: 1.3; }
+  .month-booking + .month-booking { border-top: 1px dashed rgba(29,58,82,0.8); }
+  .mb-head { display: flex; align-items: center; justify-content: space-between; gap: 0.25rem; }
+  .mb-time { color: var(--accent); font-weight: 700; }
+  .mb-name { display: block; margin-top: 0.05rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+  .month-cancel {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid rgba(255,157,138,0.4);
+    border-radius: 50%;
+    background: transparent;
+    color: #ff9d8a;
+    font-size: 0.9rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .month-cancel:hover { background: rgba(255,157,138,0.15); }
+
   footer { border-top: 1px solid var(--line); margin-top: 2rem; padding: 1.4rem 0 2rem; color: var(--muted); font-size: 0.9rem; }
 </style>
 </head>
@@ -178,7 +224,7 @@
 
     <main>
       <h1>Шахматка броней</h1>
-      <p class="sub">Календарная сетка: строки — время, столбцы — дни. Показываются общие брони из Google-таблицы <strong>и</strong> заявки из этого браузера.</p>
+      <p class="sub">Календарь на месяц или недельная сетка. Показываются общие брони из Google-таблицы <strong>и</strong> заявки из этого браузера.</p>
 
       <div class="login" id="loginBox" style="display:none;">
         <p>Введите пароль владельца, чтобы увидеть имена и телефоны гостей. Пароль хранится только в этой вкладке до закрытия.</p>
@@ -192,22 +238,33 @@
       <div id="bookingsApp" style="display:none;">
         <div class="toolbar">
           <span class="nav-week">
-            <button class="btn btn-ghost" id="prevWeek" type="button">←</button>
-            <span class="week-label" id="weekLabel"></span>
-            <button class="btn btn-ghost" id="nextWeek" type="button">→</button>
+            <button class="btn btn-ghost" id="prevPeriod" type="button" aria-label="Предыдущий период">←</button>
+            <span class="period-label" id="periodLabel"></span>
+            <button class="btn btn-ghost" id="nextPeriod" type="button" aria-label="Следующий период">→</button>
+            <button class="btn btn-ghost btn-today" id="todayBtn" type="button">Сегодня</button>
           </span>
-          <span class="legend">
-            <span><i class="free"></i> свободно</span>
-            <span><i class="busy"></i> занято</span>
-            <span><i class="past"></i> прошлое</span>
+          <span class="toolbar-right">
+            <span class="view-switch" role="group" aria-label="Вид календаря">
+              <button type="button" class="view-btn" data-view="week" aria-pressed="false">Неделя</button>
+              <button type="button" class="view-btn active" data-view="month" aria-pressed="true">Месяц</button>
+            </span>
+            <span class="legend">
+              <span><i class="free"></i> свободно</span>
+              <span><i class="busy"></i> занято</span>
+              <span><i class="past"></i> прошлое</span>
+            </span>
           </span>
         </div>
 
-        <div class="grid-wrap">
+        <div class="grid-wrap" id="weekWrap">
           <table class="grid" id="grid">
             <thead id="gridHead"></thead>
             <tbody id="gridBody"></tbody>
           </table>
+        </div>
+
+        <div class="grid-wrap" id="monthWrap" style="display:none;">
+          <table class="month-grid" id="monthGrid"></table>
         </div>
 
         <div class="empty" id="emptyBox" style="display:none;">
@@ -222,22 +279,27 @@
     </footer>
   </div>
 
-<script src="bookings.js?v=5"></script>
+<script src="bookings.js?v=6"></script>
 <script>
 (function () {
   "use strict";
 
   var SESSION_KEY = "prokatun_admin_key";
+  var VIEW_KEY = "prokatun_brony_view";
   var currentSlots = ProKatun.getSettings().timeSlots;
 
   var gridHead = document.getElementById("gridHead");
   var gridBody = document.getElementById("gridBody");
-  var weekLabel = document.getElementById("weekLabel");
+  var weekWrap = document.getElementById("weekWrap");
+  var monthWrap = document.getElementById("monthWrap");
+  var monthGrid = document.getElementById("monthGrid");
+  var periodLabel = document.getElementById("periodLabel");
   var emptyBox = document.getElementById("emptyBox");
-  var gridWrap = document.querySelector(".grid-wrap");
   var clearBtn = document.getElementById("clearBtn");
-  var prevBtn = document.getElementById("prevWeek");
-  var nextBtn = document.getElementById("nextWeek");
+  var prevBtn = document.getElementById("prevPeriod");
+  var nextBtn = document.getElementById("nextPeriod");
+  var todayBtn = document.getElementById("todayBtn");
+  var viewBtns = document.querySelectorAll(".view-btn");
   var loginBox = document.getElementById("loginBox");
   var loginForm = document.getElementById("loginForm");
   var adminKeyInput = document.getElementById("adminKey");
@@ -248,9 +310,13 @@
   var logoutBtn = document.getElementById("logoutBtn");
   var settingsLink = document.getElementById("settingsLink");
 
-  var monday = startOfWeek(new Date());
+  var anchorDate = new Date();
   var remoteBookings = [];
   var currentKey = "";
+  var currentView = "month";
+  try {
+    if (localStorage.getItem(VIEW_KEY) === "week") currentView = "week";
+  } catch (e) {}
 
   function startOfWeek(d) {
     var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -259,14 +325,31 @@
     return x;
   }
 
+  function startOfMonth(d) {
+    return new Date(d.getFullYear(), d.getMonth(), 1);
+  }
+
   function addDays(d, n) {
     var x = new Date(d);
     x.setDate(x.getDate() + n);
     return x;
   }
 
+  function addMonths(d, n) {
+    return new Date(d.getFullYear(), d.getMonth() + n, 1);
+  }
+
+  function daysInMonth(year, month) {
+    return new Date(year, month + 1, 0).getDate();
+  }
+
   function toISODate(d) {
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function todayStart() {
+    var now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
   }
 
   function localBookings() {
@@ -319,13 +402,14 @@
       .replace(/>/g, "&gt;");
   }
 
-  function renderHeader() {
+  function renderWeekHeader(monday) {
     var days = [];
+    var isoToday = toISODate(new Date());
     for (var i = 0; i < 7; i++) {
       var d = addDays(monday, i);
       var dNames = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
       var mNames = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
-      var isToday = toISODate(d) === toISODate(new Date());
+      var isToday = toISODate(d) === isoToday;
       days.push(
         "<th" + (isToday ? ' class="today-header"' : "") + ">" +
         dNames[i] + " " + d.getDate() + " " + mNames[d.getMonth()] +
@@ -338,20 +422,22 @@
     var start = addDays(monday, 0);
     var end = addDays(monday, 6);
     var mFmt = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
-    weekLabel.textContent = start.getDate() + " " + mFmt[start.getMonth()] + " — " + end.getDate() + " " + mFmt[end.getMonth()] + " " + end.getFullYear();
+    periodLabel.textContent = start.getDate() + " " + mFmt[start.getMonth()] + " — " + end.getDate() + " " + mFmt[end.getMonth()] + " " + end.getFullYear();
   }
 
-  function renderBody() {
+  function renderWeekBody(monday) {
     var bookings = allBookings();
     var rows = "";
+    var isoToday = toISODate(new Date());
+    var pastLimit = todayStart().getTime();
 
     getTimeSlots().forEach(function (slot) {
       rows += "<tr><th>" + slot + "</th>";
       for (var i = 0; i < 7; i++) {
         var d = addDays(monday, i);
         var iso = toISODate(d);
-        var isToday = iso === toISODate(new Date());
-        var isPast = d.getTime() < new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).getTime();
+        var isToday = iso === isoToday;
+        var isPast = d.getTime() < pastLimit;
         var cellClass = "";
         if (isToday) cellClass += " today-cell";
         if (isPast) cellClass += " past-cell";
@@ -390,14 +476,133 @@
     });
 
     gridBody.innerHTML = rows;
+  }
 
+  function renderWeek() {
+    var monday = startOfWeek(anchorDate);
+    renderWeekHeader(monday);
+    renderWeekBody(monday);
+
+    monthWrap.style.display = "none";
+    var bookings = allBookings();
+    weekWrap.style.display = bookings.length ? "block" : "none";
     emptyBox.style.display = bookings.length ? "none" : "block";
-    gridWrap.style.display = bookings.length ? "block" : "none";
+  }
+
+  function renderMonth() {
+    var first = startOfMonth(anchorDate);
+    var year = first.getFullYear();
+    var month = first.getMonth();
+    var days = daysInMonth(year, month);
+    var offset = (first.getDay() + 6) % 7; // Пн = 0
+    var total = offset + days;
+    var rows = Math.ceil(total / 7);
+    var isoToday = toISODate(new Date());
+    var pastLimit = todayStart().getTime();
+    var bookings = allBookings();
+    var weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+    var mNamesFull = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+
+    var html = "<thead><tr>";
+    weekdays.forEach(function (name) { html += "<th>" + name + "</th>"; });
+    html += "</tr></thead><tbody>";
+
+    for (var r = 0; r < rows; r++) {
+      html += "<tr>";
+      for (var c = 0; c < 7; c++) {
+        var index = r * 7 + c;
+        var dayNum = index - offset + 1;
+        if (dayNum < 1 || dayNum > days) {
+          html += '<td class="month-day empty-day"></td>';
+          continue;
+        }
+
+        var d = new Date(year, month, dayNum);
+        var iso = toISODate(d);
+        var isToday = iso === isoToday;
+        var isPast = d.getTime() < pastLimit;
+        var cellClass = "month-day" + (isToday ? " today" : "") + (isPast ? " past" : "");
+
+        var dayBookings = bookings.filter(function (b) { return b.date === iso; });
+        dayBookings.sort(function (a, b) { return a.time < b.time ? -1 : a.time > b.time ? 1 : 0; });
+
+        html += '<td class="' + cellClass + '">';
+        html += '<div class="month-date">' + dayNum + "</div>";
+
+        if (dayBookings.length) {
+          dayBookings.forEach(function (b) {
+            var details = [];
+            if (b.phone) details.push("тел: " + b.phone);
+            if (b.tariff) details.push(b.tariff);
+            if (b.comment) details.push(b.comment);
+            var tip = details.length ? (b.name ? b.name + " · " : "") + details.join(" · ") : "";
+            var dateLabel = ProKatun.formatDateRu(iso) + ", " + b.time;
+            var cancel = "";
+
+            if (b.row) {
+              cancel = '<button type="button" class="cancel-booking month-cancel" title="Отменить бронь" aria-label="' +
+                escapeAttr("Отменить бронь «" + b.name + "» на " + dateLabel) + '"' +
+                ' data-row="' + b.row + '"' +
+                ' data-name="' + escapeAttr(b.name) + '"' +
+                ' data-date="' + escapeAttr(iso) + '"' +
+                ' data-time="' + escapeAttr(b.time) + '">×</button>';
+            } else if (b.local) {
+              cancel = '<button type="button" class="cancel-booking month-cancel" title="Убрать локальную запись" aria-label="' +
+                escapeAttr("Убрать локальную запись «" + b.name + "» на " + dateLabel) + '"' +
+                ' data-local="1"' +
+                ' data-created="' + escapeAttr(b.createdAt) + '"' +
+                ' data-name="' + escapeAttr(b.name) + '"' +
+                ' data-date="' + escapeAttr(iso) + '"' +
+                ' data-time="' + escapeAttr(b.time) + '">×</button>';
+            }
+
+            html += '<div class="month-booking"' + (tip ? ' title="' + escapeAttr(tip) + '"' : "") + ">" +
+              '<div class="mb-head"><span class="mb-time">' + escapeHtml(b.time) + "</span>" + cancel + "</div>" +
+              '<span class="mb-name">' + escapeHtml(b.name) + "</span>" +
+              "</div>";
+          });
+        }
+
+        html += "</td>";
+      }
+      html += "</tr>";
+    }
+    html += "</tbody>";
+
+    monthGrid.innerHTML = html;
+    periodLabel.textContent = mNamesFull[month] + " " + year;
+    weekWrap.style.display = "none";
+    monthWrap.style.display = "block";
+    emptyBox.style.display = "none";
+  }
+
+  function updateViewButtons() {
+    Array.prototype.forEach.call(viewBtns, function (btn) {
+      var active = btn.getAttribute("data-view") === currentView;
+      if (active) btn.classList.add("active");
+      else btn.classList.remove("active");
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    });
   }
 
   function render() {
-    renderHeader();
-    renderBody();
+    updateViewButtons();
+    if (currentView === "month") renderMonth();
+    else renderWeek();
+  }
+
+  function setView(view, remember) {
+    currentView = view === "week" ? "week" : "month";
+    if (remember) {
+      try { localStorage.setItem(VIEW_KEY, currentView); } catch (e) {}
+    }
+    render();
+  }
+
+  function shiftPeriod(dir) {
+    if (currentView === "month") anchorDate = addMonths(anchorDate, dir);
+    else anchorDate = addDays(anchorDate, dir * 7);
+    render();
   }
 
   function setAuthorized(on) {
@@ -467,7 +672,7 @@
     }
   });
 
-  gridBody.addEventListener("click", function (event) {
+  document.addEventListener("click", function (event) {
     var btn = event.target.closest ? event.target.closest(".cancel-booking") : null;
     if (!btn) return;
 
@@ -512,8 +717,12 @@
     });
   });
 
-  prevBtn.addEventListener("click", function () { monday = addDays(monday, -7); render(); });
-  nextBtn.addEventListener("click", function () { monday = addDays(monday, 7); render(); });
+  prevBtn.addEventListener("click", function () { shiftPeriod(-1); });
+  nextBtn.addEventListener("click", function () { shiftPeriod(1); });
+  todayBtn.addEventListener("click", function () { anchorDate = new Date(); render(); });
+  Array.prototype.forEach.call(viewBtns, function (btn) {
+    btn.addEventListener("click", function () { setView(btn.getAttribute("data-view"), true); });
+  });
 
   window.addEventListener("storage", function (event) {
     if (event.key === "alligator_bookings") render();

@@ -216,12 +216,12 @@
       var date = normalizeDate(match.dateISO || match.date);
       var time = normalizeTime(match.timeKey || match.time);
       var next = list.filter(function (b) {
-        if (match.createdAt && b.createdAt) {
-          return b.createdAt !== match.createdAt;
-        }
         var bDate = normalizeDate(b.dateISO || b.date);
         var bTime = normalizeTime(b.timeKey || b.time);
-        return !(String(b.name || "") === String(match.name || "") && bDate === date && bTime === time);
+        var sameFields = String(b.name || "") === String(match.name || "") && bDate === date && bTime === time;
+        if (!sameFields) return true;
+        if (match.createdAt && b.createdAt) return b.createdAt !== match.createdAt;
+        return false;
       });
       localStorage.setItem(LOCAL_KEY, JSON.stringify(next));
     } catch (e) {}
