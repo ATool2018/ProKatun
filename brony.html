@@ -124,6 +124,7 @@
   .legend .free { background: transparent; border: 1px dashed var(--line); }
   .legend .busy { background: rgba(255,138,42,0.16); border: 1px solid var(--accent); }
   .legend .past { background: rgba(156,178,195,0.14); }
+  .auto-note { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
 
   .empty {
     text-align: center;
@@ -265,6 +266,7 @@
               <span><i class="busy"></i> занято</span>
               <span><i class="past"></i> прошлое</span>
             </span>
+            <span class="auto-note" id="autoNote">Автообновление: 30 с</span>
           </span>
         </div>
 
@@ -326,6 +328,14 @@
   var remoteBookings = [];
   var currentKey = "";
   var currentView = "month";
+  var autoNote = document.getElementById("autoNote");
+  var AUTO_REFRESH_MS = 30000;
+  var AUTO_NOTE_TEXT = "Автообновление: 30 с";
+  var autoTimer = null;
+  var fetching = false;
+  var refreshQueued = false;
+  var lastFetchAt = 0;
+  var lastMutationAt = 0;
   try {
     if (localStorage.getItem(VIEW_KEY) === "week") currentView = "week";
   } catch (e) {}
@@ -626,21 +636,101 @@
     clearBtn.style.display = on ? "" : "none";
   }
 
+  function setAutoNote(text) {
+    if (autoNote) autoNote.textContent = text;
+  }
+
+  function stopAutoRefresh() {
+    if (autoTimer) {
+      window.clearInterval(autoTimer);
+      autoTimer = null;
+    }
+  }
+
+  function startAutoRefresh() {
+    stopAutoRefresh();
+    autoTimer = window.setInterval(function () {
+      if (document.hidden) return;
+      refreshBookings(currentKey, false);
+    }, AUTO_REFRESH_MS);
+  }
+
+  function refreshBookings(key, manual) {
+    if (!key) return;
+    if (fetching) {
+      refreshQueued = true;
+      return;
+    }
+
+    fetching = true;
+    lastFetchAt = Date.now();
+    var startedAt = lastFetchAt;
+    if (manual && refreshBtn) refreshBtn.disabled = true;
+
+    ProKatun.loadAdminBookings(key, function (data) {
+      fetching = false;
+      if (manual && refreshBtn) refreshBtn.disabled = false;
+      if (currentKey !== key) return;
+
+      if (data && data.error === "forbidden") {
+        currentKey = "";
+        remoteBookings = [];
+        refreshQueued = false;
+        stopAutoRefresh();
+        setAuthorized(false);
+        loginError.textContent = "Пароль больше не действует. Введите его снова.";
+        try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+        adminKeyInput.focus();
+        return;
+      }
+
+      if (startedAt >= lastMutationAt) {
+        if (data && data.ok && Object.prototype.toString.call(data.bookings) === "[object Array]") {
+          if (JSON.stringify(data.bookings) !== JSON.stringify(remoteBookings)) {
+            remoteBookings = data.bookings;
+            render();
+          }
+          setAutoNote(AUTO_NOTE_TEXT);
+        } else {
+          setAutoNote(manual ? "Не удалось обновить — проверьте связь" : "Нет связи — повторю автоматически");
+        }
+      }
+
+      if (refreshQueued && currentKey === key) {
+        refreshQueued = false;
+        refreshBookings(currentKey, false);
+      }
+    });
+  }
+
+  function maybeRefresh() {
+    if (!currentKey || document.hidden) return;
+    if (Date.now() - lastFetchAt < 5000) return;
+    refreshBookings(currentKey, false);
+  }
+
   function load(key) {
     currentKey = key;
+    refreshQueued = false;
+    lastFetchAt = Date.now();
     loginError.textContent = "";
     loginSubmit.disabled = true;
     ProKatun.loadAdminBookings(key, function (data) {
       loginSubmit.disabled = false;
+      if (currentKey !== key) return;
       if (data && data.ok && Object.prototype.toString.call(data.bookings) === "[object Array]") {
         remoteBookings = data.bookings;
         try { sessionStorage.setItem(SESSION_KEY, key); } catch (e) {}
         setAuthorized(true);
         render();
+        setAutoNote(AUTO_NOTE_TEXT);
+        startAutoRefresh();
         return;
       }
 
       remoteBookings = [];
+      currentKey = "";
+      stopAutoRefresh();
       setAuthorized(false);
       if (data && data.error === "forbidden") {
         loginError.textContent = "Неверный пароль.";
@@ -664,11 +754,13 @@
   });
 
   refreshBtn.addEventListener("click", function () {
-    if (currentKey) load(currentKey);
+    if (currentKey) refreshBookings(currentKey, true);
   });
 
   logoutBtn.addEventListener("click", function () {
     currentKey = "";
+    stopAutoRefresh();
+    refreshQueued = false;
     remoteBookings = [];
     adminKeyInput.value = "";
     try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
@@ -710,6 +802,7 @@
     }
 
     var bookingRow = Number(btn.getAttribute("data-row"));
+    lastMutationAt = Date.now();
     remoteBookings = remoteBookings.filter(function (b) { return b.row !== bookingRow; });
     render();
 
@@ -721,11 +814,11 @@
     }, function (sent) {
       if (!sent) {
         window.alert("Не удалось отправить запрос. Проверьте соединение и попробуйте ещё раз.");
-        load(currentKey);
+        refreshBookings(currentKey, false);
         return;
       }
       ProKatun.removeLocalBooking({ name: name, date: date, time: time });
-      window.setTimeout(function () { load(currentKey); }, 100);
+      window.setTimeout(function () { refreshBookings(currentKey, false); }, 100);
     });
   });
 
@@ -734,6 +827,12 @@
   todayBtn.addEventListener("click", function () { anchorDate = new Date(); render(); });
   Array.prototype.forEach.call(viewBtns, function (btn) {
     btn.addEventListener("click", function () { setView(btn.getAttribute("data-view"), true); });
+  });
+
+  window.addEventListener("focus", maybeRefresh);
+  window.addEventListener("online", maybeRefresh);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) maybeRefresh();
   });
 
   window.addEventListener("storage", function (event) {
