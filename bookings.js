@@ -28,7 +28,11 @@
     alt: 160,
     caption: 80,
     url: 1000,
-    label: 40
+    label: 40,
+    reviews: 50,
+    reviewName: 60,
+    reviewRoute: 60,
+    reviewText: 500
   };
 
   // Запасные значения: используются, пока настройки не загрузились
@@ -79,6 +83,11 @@
       { src: "img/katun-rapids.jpg", alt: "Перекаты и пороги на Катуни", caption: "Перекаты" },
       { src: "img/katun-shore.jpg", alt: "Каменный берег Катуни", caption: "Каменный берег" },
       { src: "img/guest-lifevest.jpg", alt: "Гость в спасательном жилете на борту", caption: "Гость на борту" }
+    ],
+    reviews: [
+      { name: "Аркадий", route: "Стандарт — 60 минут", text: "Было очень здорово!" },
+      { name: "Анатолий Александрович", route: "Прайм — 90 минут", text: "Очень понравилось!" },
+      { name: "Афанасий", route: "Рыбалка", text: "Рыбалка была шикарная!!!" }
     ]
   };
 
@@ -364,6 +373,23 @@
     return out;
   }
 
+  function normalizeReviews(input) {
+    if (Object.prototype.toString.call(input) !== "[object Array]") return [];
+    var out = [];
+    input.slice(0, LIMITS.reviews).forEach(function (item) {
+      item = item || {};
+      var name = cleanText(item.name, LIMITS.reviewName);
+      var text = cleanText(item.text, LIMITS.reviewText);
+      if (!name || !text) return;
+      out.push({
+        name: name,
+        route: cleanText(item.route, LIMITS.reviewRoute),
+        text: text
+      });
+    });
+    return out;
+  }
+
   function normalizeSettings(input) {
     var data = input && typeof input === "object" ? input : {};
     var prices = normalizePrices(data.prices);
@@ -371,11 +397,15 @@
     var gallery = Object.prototype.toString.call(data.gallery) === "[object Array]"
       ? normalizeGallery(data.gallery)
       : cloneJson(DEFAULT_SETTINGS.gallery);
+    var reviews = Object.prototype.toString.call(data.reviews) === "[object Array]"
+      ? normalizeReviews(data.reviews)
+      : cloneJson(DEFAULT_SETTINGS.reviews);
 
     return {
       prices: prices.length ? prices : cloneJson(DEFAULT_SETTINGS.prices),
       timeSlots: timeSlots.length ? timeSlots : cloneJson(DEFAULT_SETTINGS.timeSlots),
-      gallery: gallery
+      gallery: gallery,
+      reviews: reviews
     };
   }
 

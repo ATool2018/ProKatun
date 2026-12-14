@@ -31,7 +31,11 @@ var LIMITS = {
   alt: 160,
   caption: 80,
   url: 1000,
-  label: 40
+  label: 40,
+  reviews: 50,
+  reviewName: 60,
+  reviewRoute: 60,
+  reviewText: 500
 };
 
 var DEFAULT_SETTINGS = {
@@ -80,6 +84,11 @@ var DEFAULT_SETTINGS = {
     { src: "img/katun-rapids.jpg", alt: "Перекаты и пороги на Катуни", caption: "Перекаты" },
     { src: "img/katun-shore.jpg", alt: "Каменный берег Катуни", caption: "Каменный берег" },
     { src: "img/guest-lifevest.jpg", alt: "Гость в спасательном жилете на борту", caption: "Гость на борту" }
+  ],
+  reviews: [
+    { name: "Аркадий", route: "Стандарт — 60 минут", text: "Было очень здорово!" },
+    { name: "Анатолий Александрович", route: "Прайм — 90 минут", text: "Очень понравилось!" },
+    { name: "Афанасий", route: "Рыбалка", text: "Рыбалка была шикарная!!!" }
   ]
 };
 
@@ -251,12 +260,21 @@ function validateSettings(input) {
   var gallery = validateGallery(input.gallery);
   if (!gallery.ok) return gallery;
 
+  var reviews;
+  if (Array.isArray(input.reviews)) {
+    reviews = validateReviews(input.reviews);
+    if (!reviews.ok) return reviews;
+  } else {
+    reviews = { ok: true, value: cloneJson(DEFAULT_SETTINGS.reviews) };
+  }
+
   return {
     ok: true,
     settings: {
       prices: prices.value,
       timeSlots: timeSlots.value,
-      gallery: gallery.value
+      gallery: gallery.value,
+      reviews: reviews.value
     }
   };
 }
@@ -321,6 +339,27 @@ function validateTimeSlots(input) {
     });
   }
   out.sort(function (a, b) { return a.value < b.value ? -1 : a.value > b.value ? 1 : 0; });
+  return { ok: true, value: out };
+}
+
+function validateReviews(input) {
+  if (!Array.isArray(input) || input.length > LIMITS.reviews) {
+    return { ok: false, error: "invalid_reviews" };
+  }
+  var out = [];
+  for (var i = 0; i < input.length; i++) {
+    var item = input[i] || {};
+    var name = clean(item.name, LIMITS.reviewName);
+    var text = clean(item.text, LIMITS.reviewText);
+    if (!name || !text) {
+      return { ok: false, error: "invalid_reviews" };
+    }
+    out.push({
+      name: name,
+      route: clean(item.route, LIMITS.reviewRoute),
+      text: text
+    });
+  }
   return { ok: true, value: out };
 }
 

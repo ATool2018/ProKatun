@@ -241,6 +241,15 @@
           <p class="hint">Нужна прямая ссылка на изображение. Ссылку Google Диска можно вставить как есть — она преобразуется в прямую. Для Яндекс.Диска нужна прямая ссылка на файл.</p>
         </section>
 
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Отзывы</h2>
+            <button class="btn btn-ghost btn-small" id="addReview" type="button">+ Добавить отзыв</button>
+          </div>
+          <div id="reviewsList"></div>
+          <p class="hint">Отзывы из формы приходят на почту. Добавьте сюда после проверки — они появятся в карусели на главной.</p>
+        </section>
+
         <div class="status" id="statusBox" role="status" aria-live="polite"></div>
       </div>
     </main>
@@ -269,7 +278,11 @@
     alt: 160,
     caption: 80,
     url: 1000,
-    label: 40
+    label: 40,
+    reviews: 50,
+    reviewName: 60,
+    reviewRoute: 60,
+    reviewText: 500
   };
 
   var loginBox = document.getElementById("loginBox");
@@ -281,9 +294,11 @@
   var pricesList = document.getElementById("pricesList");
   var slotsList = document.getElementById("slotsList");
   var galleryList = document.getElementById("galleryList");
+  var reviewsList = document.getElementById("reviewsList");
   var addPriceBtn = document.getElementById("addPrice");
   var addSlotBtn = document.getElementById("addSlot");
   var addPhotoBtn = document.getElementById("addPhoto");
+  var addReviewBtn = document.getElementById("addReview");
   var saveBtn = document.getElementById("saveBtn");
   var reloadBtn = document.getElementById("reloadBtn");
   var logoutBtn = document.getElementById("logoutBtn");
@@ -320,6 +335,7 @@
     addPriceBtn.disabled = busy;
     addSlotBtn.disabled = busy;
     addPhotoBtn.disabled = busy;
+    addReviewBtn.disabled = busy;
     saveBtn.textContent = busy ? "Сохраняем…" : "Сохранить";
   }
 
@@ -459,6 +475,30 @@
     return wrap;
   }
 
+  function reviewItem(item, index) {
+    var wrap = document.createElement("div");
+    wrap.className = "item review-item";
+    wrap.setAttribute("data-index", index);
+
+    var head = document.createElement("div");
+    head.className = "item-head";
+    var title = document.createElement("b");
+    title.textContent = "Отзыв " + (index + 1);
+    head.appendChild(title);
+    head.appendChild(itemActions());
+    wrap.appendChild(head);
+
+    var grid = document.createElement("div");
+    grid.className = "grid2";
+    grid.appendChild(wrapLabel("Имя", makeInput("name", item.name, { maxlength: LIMITS.reviewName, placeholder: "Как зовут гостя" })));
+    grid.appendChild(wrapLabel("Формат прогулки", makeInput("route", item.route, { maxlength: LIMITS.reviewRoute, placeholder: "Стандарт — 60 минут" })));
+    wrap.appendChild(grid);
+
+    wrap.appendChild(wrapLabel("Текст отзыва", makeInput("text", item.text, { textarea: true, rows: 3, maxlength: LIMITS.reviewText })));
+
+    return wrap;
+  }
+
   function updateThumb(img, value) {
     var src = ProKatun.normalizeImageUrl(value);
     if (!src) {
@@ -486,6 +526,11 @@
     galleryList.innerHTML = "";
     state.settings.gallery.forEach(function (item, index) {
       galleryList.appendChild(photoItem(item, index));
+    });
+
+    reviewsList.innerHTML = "";
+    state.settings.reviews.forEach(function (item, index) {
+      reviewsList.appendChild(reviewItem(item, index));
     });
   }
 
@@ -520,6 +565,14 @@
         src: ProKatun.normalizeImageUrl(node.querySelector('[data-field="src"]').value).slice(0, LIMITS.url),
         alt: clean(node.querySelector('[data-field="alt"]').value, LIMITS.alt) || "Фото прогулки",
         caption: clean(node.querySelector('[data-field="caption"]').value, LIMITS.caption)
+      };
+    });
+
+    state.settings.reviews = Array.prototype.map.call(reviewsList.querySelectorAll(".review-item"), function (node) {
+      return {
+        name: clean(node.querySelector('[data-field="name"]').value, LIMITS.reviewName),
+        route: clean(node.querySelector('[data-field="route"]').value, LIMITS.reviewRoute),
+        text: clean(node.querySelector('[data-field="text"]').value, LIMITS.reviewText)
       };
     });
   }
@@ -559,6 +612,12 @@
       }
     }
 
+    if (state.settings.reviews.length > LIMITS.reviews) return "Слишком много отзывов (максимум " + LIMITS.reviews + ").";
+    for (var r = 0; r < state.settings.reviews.length; r++) {
+      var review = state.settings.reviews[r];
+      if (!review.name || !review.text) return "У отзыва №" + (r + 1) + " не заполнено имя или текст.";
+    }
+
     return "";
   }
 
@@ -585,6 +644,13 @@
         caption: clean(g.caption, LIMITS.caption)
       };
     });
+    copy.reviews = (copy.reviews || []).map(function (r) {
+      return {
+        name: clean(r.name, LIMITS.reviewName),
+        route: clean(r.route, LIMITS.reviewRoute),
+        text: clean(r.text, LIMITS.reviewText)
+      };
+    });
     return JSON.stringify(copy);
   }
 
@@ -603,6 +669,7 @@
     var name = list === pricesList ? "prices"
       : list === slotsList ? "timeSlots"
       : list === galleryList ? "gallery"
+      : list === reviewsList ? "reviews"
       : "";
     if (!name) return;
 
@@ -777,9 +844,22 @@
     if (inputs.length) inputs[0].focus();
   });
 
+  addReviewBtn.addEventListener("click", function () {
+    syncFromDom();
+    if (state.settings.reviews.length >= LIMITS.reviews) {
+      setStatus("Достигнут максимум отзывов.", "error");
+      return;
+    }
+    state.settings.reviews.push({ name: "Новый отзыв", route: "", text: "" });
+    render();
+    var inputs = reviewsList.querySelectorAll(".review-item:last-child [data-field=name]");
+    if (inputs.length) inputs[0].focus();
+  });
+
   pricesList.addEventListener("click", handleItemAction);
   slotsList.addEventListener("click", handleItemAction);
   galleryList.addEventListener("click", handleItemAction);
+  reviewsList.addEventListener("click", handleItemAction);
 
   var saved = "";
   try { saved = sessionStorage.getItem(SESSION_KEY) || ""; } catch (e) {}

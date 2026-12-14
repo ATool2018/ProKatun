@@ -55,6 +55,7 @@
   var currentTimeSlots = ProKatun.getSettings().timeSlots;
   var refreshSlotsHook = null;
   var refreshAvailabilityHook = null;
+  var rebuildReviewsCarousel = null;
 
   function setFieldState(input, invalid) {
     var field = input.closest(".field");
@@ -452,6 +453,43 @@
     });
   }
 
+  function renderReviews(reviews) {
+    var track = document.getElementById("reviewsTrack");
+    if (!track) return;
+
+    track.innerHTML = "";
+    (reviews || []).forEach(function (item) {
+      var card = document.createElement("article");
+      card.className = "review-card";
+
+      var head = document.createElement("div");
+      head.className = "review-head";
+
+      var name = document.createElement("span");
+      name.className = "review-name";
+      name.textContent = item.name;
+      head.appendChild(name);
+
+      if (item.route) {
+        var route = document.createElement("span");
+        route.className = "review-route";
+        route.textContent = item.route;
+        head.appendChild(route);
+      }
+
+      card.appendChild(head);
+
+      var text = document.createElement("p");
+      text.className = "review-text";
+      text.textContent = item.text;
+      card.appendChild(text);
+
+      track.appendChild(card);
+    });
+
+    if (rebuildReviewsCarousel) rebuildReviewsCarousel();
+  }
+
   function fillTariffOptions(select, prices) {
     if (!select || !prices || !prices.length) return;
     var current = select.value;
@@ -477,6 +515,7 @@
 
     renderPrices(settings.prices);
     renderGallery(settings.gallery);
+    renderReviews(settings.reviews);
     fillTariffOptions(document.getElementById("f-tour"), settings.prices);
     fillTariffOptions(document.getElementById("r-route"), settings.prices);
 
@@ -566,12 +605,13 @@
   // Карусель отзывов: автопрокрутка, стрелки, точки, пауза при наведении.
   (function () {
     var track = document.getElementById("reviewsTrack");
+    var carousel = document.getElementById("reviewsCarousel");
     var prevBtn = document.getElementById("reviewsPrev");
     var nextBtn = document.getElementById("reviewsNext");
     var dotsWrap = document.getElementById("reviewsDots");
-    if (!track || track.children.length === 0) return;
+    if (!track) return;
 
-    var slides = Array.prototype.slice.call(track.children);
+    var slides = [];
     var index = 0;
     var timer = null;
     var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -579,6 +619,7 @@
     var paused = false;
 
     function show(i) {
+      if (!slides.length) return;
       index = (i + slides.length) % slides.length;
       slides.forEach(function (slide, n) {
         slide.style.display = n === index ? "block" : "none";
@@ -624,6 +665,20 @@
       if (timer) { clearInterval(timer); timer = null; }
     }
 
+    function rebuild() {
+      slides = Array.prototype.slice.call(track.children);
+      stop();
+      if (dotsWrap) dotsWrap.innerHTML = "";
+      if (!slides.length) {
+        if (carousel) carousel.style.display = "none";
+        return;
+      }
+      if (carousel) carousel.style.display = "";
+      index = 0;
+      buildDots();
+      start();
+    }
+
     if (prevBtn) prevBtn.addEventListener("click", function () { prev(); start(); });
     if (nextBtn) nextBtn.addEventListener("click", function () { next(); start(); });
 
@@ -635,8 +690,8 @@
       wrap.addEventListener("focusout", function () { paused = false; });
     }
 
-    buildDots();
-    start();
+    rebuildReviewsCarousel = rebuild;
+    rebuild();
   })();
 
   ProKatun.loadSettings(applySettings);
