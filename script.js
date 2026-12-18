@@ -240,8 +240,6 @@
         timeSelect.appendChild(option);
       });
 
-      timeSelect.appendChild(new Option("Другое время", "other"));
-
       var stillAvailable = Array.prototype.slice.call(timeSelect.options).some(function (option) {
         return option.value === current && !option.disabled;
       });
