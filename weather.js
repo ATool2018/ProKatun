@@ -143,6 +143,16 @@
     return null;
   }
 
+  // Компактная строка-пиктограмма для ячеек шахматки: «⛅ -8°».
+  function cellWeather(dateISO) {
+    var day = findByDate(dateISO);
+    if (!day) return "";
+    var w = describe(day.code);
+    var s = w.icon || "";
+    if (day.tMax != null) s += " " + day.tMax.toFixed(0) + "°";
+    return s;
+  }
+
   // Плохая ли погода для прогулки (дождь/снег/гроза/сильный ветер).
   function isBad(day) {
     if (!day) return false;
@@ -228,6 +238,8 @@
     load: load,
     renderForecast: renderForecast,
     renderBookingDay: renderBookingDay,
-    isBad: isBad
+    isBad: isBad,
+    findByDate: findByDate,
+    cellWeather: cellWeather
   };
 })(window);

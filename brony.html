@@ -155,6 +155,8 @@
   .grid td.busy-cell .client small { display: inline-block; }
   .grid td.busy-cell .det { color: var(--muted); font-size: 0.82rem; margin-top: 0.2rem; }
   .grid td.busy-cell .det .n { display: block; }
+  .cell-weather { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 0.2rem; white-space: nowrap; }
+  .grid td.busy-cell .cell-weather { margin-bottom: 0.35rem; }
   .grid td.busy-cell .cancel-booking {
     margin-top: 0.45rem;
     background: transparent;
@@ -294,6 +296,7 @@
   </div>
 
 <script src="bookings.js?v=7"></script>
+<script src="weather.js?v=1"></script>
 <script>
 (function () {
   "use strict";
@@ -487,11 +490,11 @@
               '" data-time="' + escapeAttr(first.time) + '">Убрать локальную</button>';
           }
 
-          rows += '<td class="busy-cell' + cellClass + '"><span class="client">' + escapeHtml(first.name) + "</span>" +
+          rows += '<td class="busy-cell' + cellClass + '"><span class="cell-weather" data-wdate="' + iso + '"></span><span class="client">' + escapeHtml(first.name) + "</span>" +
             (det.length ? '<span class="det">' + det.map(escapeHtml).join("<br>") + "</span>" : "") +
             cancel + "</td>";
         } else {
-          rows += '<td class="free-cell' + cellClass + '">—</td>';
+          rows += '<td class="free-cell' + cellClass + '"><span class="cell-weather" data-wdate="' + iso + '"></span>—</td>';
         }
       }
       rows += "</tr>";
@@ -549,7 +552,8 @@
         dayBookings.sort(function (a, b) { return a.time < b.time ? -1 : a.time > b.time ? 1 : 0; });
 
         html += '<td class="' + cellClass + '">';
-        html += '<div class="month-date">' + dayNum + "</div>";
+        html += '<div class="month-date">' + dayNum + '</div>';
+        html += '<span class="cell-weather" data-wdate="' + iso + '"></span>';
 
         if (dayBookings.length) {
           dayBookings.forEach(function (b) {
@@ -611,6 +615,17 @@
     updateViewButtons();
     if (currentView === "month") renderMonth();
     else renderWeek();
+    fillWeatherCells();
+  }
+
+  // Заполняет пиктограммы погоды в ячейках после рендера.
+  function fillWeatherCells() {
+    if (!window.prokatunWeather) return;
+    var nodes = document.querySelectorAll(".cell-weather");
+    Array.prototype.forEach.call(nodes, function (node) {
+      var date = node.getAttribute("data-wdate");
+      node.textContent = date ? window.prokatunWeather.cellWeather(date) : "";
+    });
   }
 
   function setView(view, remember) {
@@ -852,6 +867,13 @@
     load(saved);
   } else {
     setAuthorized(false);
+  }
+
+  // Погода в ячейках шахматки: загружаем и заполняем при готовности.
+  if (window.prokatunWeather) {
+    prokatunWeather.load(function () {
+      if (appBox.style.display !== "none") fillWeatherCells();
+    });
   }
 })();
 </script>
