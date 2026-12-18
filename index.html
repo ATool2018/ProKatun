@@ -499,6 +499,11 @@
           </div>
           <input type="hidden" name="access_key" value="0e521ec0-e231-477b-b11c-6382da8088a9">
           <input type="checkbox" name="botcheck" class="botcheck" id="r-botcheck" tabindex="-1" autocomplete="off" aria-label="Не заполняйте это поле">
+          <label class="consent">
+            <input type="checkbox" id="r-consent" required>
+            <span>Согласен на обработку персональных данных в соответствии с <a href="policy.html" target="_blank" rel="noopener">политикой</a></span>
+          </label>
+          <div class="consent-error" id="reviewConsentError">Необходимо согласие на обработку персональных данных.</div>
           <div class="submit-row">
             <button class="btn" type="submit">Отправить отзыв</button>
           </div>
@@ -629,7 +634,11 @@
             <textarea id="f-message" name="message" placeholder="Например: хотим на закат с детьми"></textarea>
           </div>
 
-          <p class="form-footnote">Отправляя заявку, вы соглашаетесь на обработку персональных данных.</p>
+          <label class="consent">
+              <input type="checkbox" id="f-consent" required>
+              <span>Согласен на обработку персональных данных в соответствии с <a href="policy.html" target="_blank" rel="noopener">политикой</a></span>
+            </label>
+            <div class="consent-error" id="consentError">Необходимо согласие на обработку персональных данных.</div>
 
           <div class="submit-row">
             <button class="btn" type="submit">Отправить заявку</button>
@@ -651,6 +660,7 @@
       Alligator Boat
     </span>
     <span>© 2026 Прогулки на аэролодке Alligator. Республика Алтай.</span>
+    <span><a href="policy.html">Политика обработки персональных данных</a></span>
     <span>Сделано с любовью к воде 💦</span>
   </div>
 </footer>

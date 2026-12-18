@@ -87,6 +87,15 @@
     if (!guests.value) { setFieldState(guests, true); valid = false; }
     else { setFieldState(guests, false); }
 
+    var consent = document.getElementById("f-consent");
+    var consentError = document.getElementById("consentError");
+    if (consent && !consent.checked) {
+      if (consentError) consentError.style.display = "block";
+      valid = false;
+    } else {
+      if (consentError) consentError.style.display = "none";
+    }
+
     return valid;
   }
 
@@ -551,6 +560,14 @@
       var msgEl = reviewForm.elements.message;
       if (!nameEl.value.trim()) { setFieldState(nameEl, true); valid = false; }
       if (!msgEl.value.trim()) { setFieldState(msgEl, true); valid = false; }
+      var rConsent = document.getElementById("r-consent");
+      var rConsentError = document.getElementById("reviewConsentError");
+      if (rConsent && !rConsent.checked) {
+        if (rConsentError) rConsentError.style.display = "block";
+        valid = false;
+      } else if (rConsentError) {
+        rConsentError.style.display = "none";
+      }
       if (!valid) return;
 
       var botcheck = reviewForm.elements.botcheck;
