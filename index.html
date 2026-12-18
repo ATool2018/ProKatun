@@ -384,6 +384,18 @@
     </div>
   </section>
 
+  <!-- WEATHER -->
+  <section id="weather" aria-labelledby="weather-title">
+    <div class="container">
+      <div class="section-head center reveal">
+        <span class="kicker">Погода</span>
+        <h2 id="weather-title">Что обещает небо на Катуни</h2>
+        <p>Прогноз на точку сбора в Усть-Коксинском районе. Обновляется автоматически. При неблагоприятной погоде выезды переносим на удобную дату — бесплатно.</p>
+      </div>
+      <div class="weather-box reveal" id="weatherBox" role="region" aria-label="Прогноз погоды на 7 дней">Загружаем прогноз погоды…</div>
+    </div>
+  </section>
+
   <!-- FAQ -->
   <section id="faq" aria-labelledby="faq-title">
     <div class="container">
@@ -596,6 +608,10 @@
             </div>
           </div>
 
+          <div class="field booking-weather" id="bookingWeather" hidden></div>
+          <div class="booking-sun" id="bookingSun" hidden></div>
+          <div class="weather-banner" id="weatherBanner" role="alert" hidden>⚠️ На выбранную дату ожидается неблагоприятная погода. Перенесём прогулку на другой день бесплатно или согласуем время с вами.</div>
+
           <div class="field">
             <label for="f-guests">Количество человек</label>
             <select id="f-guests" name="guests" required>
@@ -642,6 +658,7 @@
 <button class="to-top" id="toTop" type="button" aria-label="Наверх">↑</button>
 
 <script src="bookings.js?v=7"></script>
+<script src="weather.js?v=1"></script>
 <script src="script.js?v=5"></script>
 </body>
 </html>

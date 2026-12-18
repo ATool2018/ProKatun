@@ -704,3 +704,45 @@
     .reveal { opacity: 1; transform: none; transition: none; }
     .btn { transition: none; }
   }
+
+  /* ── Погода ────────────────────────────────────────────────── */
+  .weather-box {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.8rem;
+  }
+  .w-day {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 0.9rem 0.7rem;
+    text-align: center;
+  }
+  .w-day.w-bad { border-color: rgba(255, 138, 42, 0.55); }
+  .w-day-name { color: var(--muted); font-size: 0.82rem; margin-bottom: 0.4rem; }
+  .w-day-icon { font-size: 1.6rem; line-height: 1.4; }
+  .w-day-label { display: block; color: var(--text); font-size: 0.9rem; margin-top: 0.3rem; }
+  .w-day-temp { display: block; color: var(--accent); font-weight: 700; font-size: 1rem; }
+  .w-precip { color: var(--muted); font-size: 0.8rem; }
+  .weather-note { color: var(--muted); font-size: 0.85rem; margin-top: 1rem; }
+  @media (max-width: 720px) {
+    .weather-box { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .booking-weather { margin-bottom: 0.4rem; }
+  .booking-weather:not([hidden]) { display: block; }
+  .booking-weather .wb-inline { color: var(--muted); font-size: 0.9rem; }
+  .booking-sun { color: var(--accent); font-size: 0.9rem; margin-bottom: 0.6rem; }
+  .booking-sun:not([hidden]) { display: block; }
+
+  .weather-banner {
+    display: none;
+    margin-bottom: 0.8rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid rgba(255, 138, 42, 0.55);
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--text);
+    font-size: 0.92rem;
+  }
+  .weather-banner[hidden] { display: none; }

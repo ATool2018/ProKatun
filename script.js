@@ -693,4 +693,22 @@
   })();
 
   prokatun.loadSettings(applySettings);
+
+  // ── Погода на сайте ──────────────────────────────────────────
+  if (window.prokatunWeather) {
+    // Прогноз на главной + погода/восход-закат на выбранную дату.
+    var weatherBox = document.getElementById("weatherBox");
+    var bookingDate = document.getElementById("f-date");
+
+    prokatunWeather.load(function () {
+      if (weatherBox) prokatunWeather.renderForecast(weatherBox);
+      if (bookingDate) prokatunWeather.renderBookingDay();
+    });
+
+    if (bookingDate) {
+      bookingDate.addEventListener("change", function () {
+        if (window.prokatunWeather) prokatunWeather.renderBookingDay();
+      });
+    }
+  }
 })();
